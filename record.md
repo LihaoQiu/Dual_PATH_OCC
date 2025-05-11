@@ -40,3 +40,24 @@ FlashOcc baseline
 ===> manmade - IoU = 39.87
 ===> vegetation - IoU = 33.96
 ===> mIoU of 6019 samples: 34.4
+
+240907,加了组卷积，准度低了
+===> per class IoU of 6019 samples:
+===> others - IoU = 8.59
+===> barrier - IoU = 41.43
+===> bicycle - IoU = 13.84
+===> bus - IoU = 39.94
+===> car - IoU = 47.14
+===> construction_vehicle - IoU = 17.48
+===> motorcycle - IoU = 13.58
+===> pedestrian - IoU = 17.75
+===> traffic_cone - IoU = 17.83
+===> trailer - IoU = 28.57
+===> truck - IoU = 32.56
+===> driveable_surface - IoU = 80.42
+===> other_flat - IoU = 39.88
+===> sidewalk - IoU = 50.4
+===> terrain - IoU = 53.98
+===> manmade - IoU = 39.87
+===> vegetation - IoU = 34.05
+===> mIoU of 6019 samples: 33.96
