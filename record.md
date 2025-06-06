@@ -84,3 +84,24 @@
 ===> manmade - IoU = 39.74
 ===> vegetation - IoU = 34.02
 ===> mIoU of 6019 samples: 34.39
+
+# 240907, 24_ema
+===> per class IoU of 6019 samples:
+===> others - IoU = 7.83
+===> barrier - IoU = 40.72
+===> bicycle - IoU = 12.72
+===> bus - IoU = 40.36
+===> car - IoU = 46.52
+===> construction_vehicle - IoU = 15.67
+===> motorcycle - IoU = 15.17
+===> pedestrian - IoU = 17.4
+===> traffic_cone - IoU = 16.79
+===> trailer - IoU = 29.27
+===> truck - IoU = 32.34
+===> driveable_surface - IoU = 80.16
+===> other_flat - IoU = 38.71
+===> sidewalk - IoU = 50.51
+===> terrain - IoU = 53.96
+===> manmade - IoU = 39.29
+===> vegetation - IoU = 33.76
+===> mIoU of 6019 samples: 33.6
