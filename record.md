@@ -1,4 +1,4 @@
-FlashOcc baseline
+# FlashOcc baseline
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.34
 ===> barrier - IoU = 39.7
@@ -20,7 +20,7 @@ FlashOcc baseline
 ===> mIoU of 6019 samples: 32.46
 
 
-240906. 没有组卷积，只有bevencoder
+# 240906. 没有组卷积，只有bevencoder
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 8.31
 ===> barrier - IoU = 41.86
@@ -41,7 +41,7 @@ FlashOcc baseline
 ===> vegetation - IoU = 33.96
 ===> mIoU of 6019 samples: 34.4
 
-240907,加了组卷积，准度低了
+# 240907,加了组卷积，准度低了
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 8.59
 ===> barrier - IoU = 41.43
@@ -61,3 +61,26 @@ FlashOcc baseline
 ===> manmade - IoU = 39.87
 ===> vegetation - IoU = 34.05
 ===> mIoU of 6019 samples: 33.96
+
+# ##############################################
+# 8 GPU server result
+# 240906, 24_ema
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.61
+===> barrier - IoU = 42.71
+===> bicycle - IoU = 13.38
+===> bus - IoU = 39.32
+===> car - IoU = 47.1
+===> construction_vehicle - IoU = 18.51
+===> motorcycle - IoU = 15.23
+===> pedestrian - IoU = 18.1
+===> traffic_cone - IoU = 17.37
+===> trailer - IoU = 30.45
+===> truck - IoU = 32.21
+===> driveable_surface - IoU = 80.52
+===> other_flat - IoU = 40.44
+===> sidewalk - IoU = 51.37
+===> terrain - IoU = 54.47
+===> manmade - IoU = 39.74
+===> vegetation - IoU = 34.02
+===> mIoU of 6019 samples: 34.39
