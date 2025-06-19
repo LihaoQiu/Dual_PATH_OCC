@@ -128,3 +128,23 @@
 ===> mIoU of 6019 samples: 33.77
 {'mIoU': array([0.078, 0.411, 0.133, 0.404, 0.463, 0.18 , 0.144, 0.176, 0.172,
        0.291, 0.325, 0.801, 0.4  , 0.507, 0.535, 0.389, 0.331, 0.879])}
+# 接上面结果用5e-5继续训练24个回合
+===> per class IoU of 6019 samples: 
+===> others - IoU = 8.15     
+===> barrier - IoU = 41.63      
+===> bicycle - IoU = 14.16                                                                                                                   
+===> bus - IoU = 40.18                                                                                                                       
+===> car - IoU = 46.27                                                                                                                       ===> construction_vehicle - IoU = 16.93                                                                                                      
+===> motorcycle - IoU = 14.39                                                                                                                ===> pedestrian - IoU = 18.4                                                                                                                 
+===> traffic_cone - IoU = 18.04                                       
+===> trailer - IoU = 28.91                                            
+===> truck - IoU = 32.53     
+===> driveable_surface - IoU = 80.29
+===> other_flat - IoU = 39.77
+===> sidewalk - IoU = 51.01
+===> terrain - IoU = 53.5    
+===> manmade - IoU = 38.61      
+===> vegetation - IoU = 32.92                                                                                                                
+===> mIoU of 6019 samples: 33.86                                                                                                             
+{'mIoU': array([0.081, 0.416, 0.142, 0.402, 0.463, 0.169, 0.144, 0.184, 0.18 ,                                                               
+       0.289, 0.325, 0.803, 0.398, 0.51 , 0.535, 0.386, 0.329, 0.872])}
