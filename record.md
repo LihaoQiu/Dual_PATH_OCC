@@ -173,3 +173,23 @@
 ===> mIoU of 6019 samples: 33.97
 {'mIoU': array([0.079, 0.412, 0.14 , 0.407, 0.467, 0.177, 0.155, 0.177, 0.176,
        0.299, 0.326, 0.8  , 0.392, 0.505, 0.538, 0.389, 0.336, 0.881])}
+
+# 显式senet
+===> per class IoU of 6019 samples:                       
+===> others - IoU = 8.04                                  
+===> barrier - IoU = 41.15                                
+===> bicycle - IoU = 14.78                                
+===> bus - IoU = 40.02                                    
+===> car - IoU = 46.39                                    
+===> construction_vehicle - IoU = 16.62
+===> motorcycle - IoU = 15.47                             
+===> pedestrian - IoU = 18.39  
+===> traffic_cone - IoU = 19.55                           
+===> trailer - IoU = 29.02                                
+===> truck - IoU = 32.57                                  
+===> driveable_surface - IoU = 80.04                                                                                 
+===> other_flat - IoU = 39.31                                                                                        
+===> sidewalk - IoU = 50.4                                                                                           ===> terrain - IoU = 53.48                                                                                           ===> manmade - IoU = 39.47                                                                                           
+===> vegetation - IoU = 33.98                                                                                        ===> mIoU of 6019 samples: 34.04                                                                                     
+{'mIoU': array([0.08 , 0.412, 0.148, 0.4  , 0.464, 0.166, 0.155, 0.184, 0.196,                                       
+       0.29 , 0.326, 0.8  , 0.393, 0.504, 0.535, 0.395, 0.34 , 0.883])}
