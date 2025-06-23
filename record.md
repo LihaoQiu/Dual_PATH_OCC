@@ -187,9 +187,36 @@
 ===> traffic_cone - IoU = 19.55                           
 ===> trailer - IoU = 29.02                                
 ===> truck - IoU = 32.57                                  
-===> driveable_surface - IoU = 80.04                                                                                 
+===> driveable_surface - IoU = 80.04                                        
 ===> other_flat - IoU = 39.31                                                                                        
-===> sidewalk - IoU = 50.4                                                                                           ===> terrain - IoU = 53.48                                                                                           ===> manmade - IoU = 39.47                                                                                           
-===> vegetation - IoU = 33.98                                                                                        ===> mIoU of 6019 samples: 34.04                                                                                     
+===> sidewalk - IoU = 50.4             
+===> terrain - IoU = 53.48         
+===> manmade - IoU = 39.47                                                                                           
+===> vegetation - IoU = 33.98       
+===> mIoU of 6019 samples: 34.04        
 {'mIoU': array([0.08 , 0.412, 0.148, 0.4  , 0.464, 0.166, 0.155, 0.184, 0.196,                                       
        0.29 , 0.326, 0.8  , 0.393, 0.504, 0.535, 0.395, 0.34 , 0.883])}
+
+
+# cj_height_attn_v1
+===> per class IoU of 6019 samples:
+===> others - IoU = 7.87
+===> barrier - IoU = 40.72
+===> bicycle - IoU = 11.83
+===> bus - IoU = 40.2
+===> car - IoU = 46.57
+===> construction_vehicle - IoU = 17.0
+===> motorcycle - IoU = 14.59
+===> pedestrian - IoU = 17.27
+===> traffic_cone - IoU = 17.15
+===> trailer - IoU = 28.73
+===> truck - IoU = 32.17
+===> driveable_surface - IoU = 80.12
+===> other_flat - IoU = 39.62
+===> sidewalk - IoU = 50.39
+===> terrain - IoU = 53.48
+===> manmade - IoU = 39.18
+===> vegetation - IoU = 33.68
+===> mIoU of 6019 samples: 33.56
+{'mIoU': array([0.079, 0.407, 0.118, 0.402, 0.466, 0.17 , 0.146, 0.173, 0.172,
+       0.287, 0.322, 0.801, 0.396, 0.504, 0.535, 0.392, 0.337, 0.884])}
