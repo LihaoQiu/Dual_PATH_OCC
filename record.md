@@ -20,7 +20,7 @@
 ===> mIoU of 6019 samples: 32.46
 
 
-# 240906. 没有组卷积，只有bevencoder
+# 240906. 没有组卷积，只有bevencoder.只有双通道
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 8.31
 ===> barrier - IoU = 41.86
@@ -41,7 +41,7 @@
 ===> vegetation - IoU = 33.96
 ===> mIoU of 6019 samples: 34.4
 
-# 240907,加了组卷积，准度低了
+# 240907,加了组卷积，准度低。双通道+组卷积
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 8.59
 ===> barrier - IoU = 41.43
@@ -198,7 +198,7 @@
        0.29 , 0.326, 0.8  , 0.393, 0.504, 0.535, 0.395, 0.34 , 0.883])}
 
 
-# cj_height_attn_v1
+# cj_height_attn_v1 （3d卷积）
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.87
 ===> barrier - IoU = 40.72
