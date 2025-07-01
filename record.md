@@ -220,3 +220,27 @@
 ===> mIoU of 6019 samples: 33.56
 {'mIoU': array([0.079, 0.407, 0.118, 0.402, 0.466, 0.17 , 0.146, 0.173, 0.172,
        0.287, 0.322, 0.801, 0.396, 0.504, 0.535, 0.392, 0.337, 0.884])}
+
+
+# 无se，240906 ddr的降采样只到25
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.35
+===> barrier - IoU = 42.54
+===> bicycle - IoU = 14.93
+===> bus - IoU = 39.32
+===> car - IoU = 47.69
+===> construction_vehicle - IoU = 18.96
+===> motorcycle - IoU = 16.58
+===> pedestrian - IoU = 18.34
+===> traffic_cone - IoU = 18.03
+===> trailer - IoU = 29.46
+===> truck - IoU = 32.53
+===> driveable_surface - IoU = 80.3
+===> other_flat - IoU = 40.65
+===> sidewalk - IoU = 51.34
+===> terrain - IoU = 54.08
+===> manmade - IoU = 39.96
+===> vegetation - IoU = 34.33
+===> mIoU of 6019 samples: 34.61
+{'mIoU': array([0.093, 0.425, 0.149, 0.393, 0.477, 0.19 , 0.166, 0.183, 0.18 ,
+       0.295, 0.325, 0.803, 0.407, 0.513, 0.541, 0.4  , 0.343, 0.88 ])}
