@@ -20,8 +20,8 @@
 ===> mIoU of 6019 samples: 32.46
 
 Overall
-fps: 23.14 img / s
-inference time: 43.21 ms
+fps: 56.42 img / s
+inference time: 17.72 ms
 
 # 240906. 没有组卷积，只有bevencoder.只有双通道
 ===> per class IoU of 6019 samples:
@@ -90,8 +90,8 @@ inference time: 43.21 ms
 ===> mIoU of 6019 samples: 34.39
 
 Overall
-fps: 56.42 img / s
-inference time: 17.72 ms
+fps: 23.14 img / s
+inference time: 43.21 ms
 
 # 240907, 24_ema
 ===> per class IoU of 6019 samples:
