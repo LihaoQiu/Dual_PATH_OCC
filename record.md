@@ -260,3 +260,27 @@ inference time: 43.63 ms
 Overall
 fps: 23.05 img / s
 inference time: 43.38 ms
+
+
+# 无se，240906 ddr降到50x50
+===> per class IoU of 6019 samples:
+===> others - IoU = 8.61
+===> barrier - IoU = 41.62
+===> bicycle - IoU = 16.2
+===> bus - IoU = 40.34
+===> car - IoU = 47.09
+===> construction_vehicle - IoU = 18.44
+===> motorcycle - IoU = 15.93
+===> pedestrian - IoU = 18.54
+===> traffic_cone - IoU = 18.46
+===> trailer - IoU = 29.68
+===> truck - IoU = 33.25
+===> driveable_surface - IoU = 79.69
+===> other_flat - IoU = 39.5
+===> sidewalk - IoU = 50.32
+===> terrain - IoU = 53.43
+===> manmade - IoU = 38.59
+===> vegetation - IoU = 33.41
+===> mIoU of 6019 samples: 34.3
+{'mIoU': array([0.086, 0.416, 0.162, 0.403, 0.471, 0.184, 0.159, 0.185, 0.185,
+       0.297, 0.332, 0.797, 0.395, 0.503, 0.534, 0.386, 0.334, 0.879])}
