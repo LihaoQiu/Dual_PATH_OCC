@@ -19,6 +19,9 @@
 ===> vegetation - IoU = 31.76
 ===> mIoU of 6019 samples: 32.46
 
+Overall
+fps: 23.14 img / s
+inference time: 43.21 ms
 
 # 240906. 没有组卷积，只有bevencoder.只有双通道
 ===> per class IoU of 6019 samples:
@@ -62,6 +65,7 @@
 ===> vegetation - IoU = 34.05
 ===> mIoU of 6019 samples: 33.96
 
+
 # ##############################################
 # 8 GPU server result
 # 240906, 24_ema
@@ -85,6 +89,10 @@
 ===> vegetation - IoU = 34.02
 ===> mIoU of 6019 samples: 34.39
 
+Overall
+fps: 56.42 img / s
+inference time: 17.72 ms
+
 # 240907, 24_ema
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.83
@@ -105,6 +113,10 @@
 ===> manmade - IoU = 39.29
 ===> vegetation - IoU = 33.76
 ===> mIoU of 6019 samples: 33.6
+
+Overall
+fps: 22.92 img / s
+inference time: 43.63 ms
 
 # lhq group conv, 24_ema
 ===> per class IoU of 6019 samples:
