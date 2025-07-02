@@ -308,3 +308,24 @@ inference time: 43.38 ms
 {'mIoU': array([0.092, 0.427, 0.155, 0.398, 0.476, 0.182, 0.171, 0.183, 0.181,
        0.308, 0.332, 0.803, 0.408, 0.514, 0.541, 0.404, 0.346, 0.882])}
 
+
+# 接34.84 LSS变成320x320，不作主要比较
+===> others - IoU = 9.23
+===> barrier - IoU = 42.81
+===> bicycle - IoU = 17.31
+===> bus - IoU = 40.3
+===> car - IoU = 47.66
+===> construction_vehicle - IoU = 18.82
+===> motorcycle - IoU = 16.95
+===> pedestrian - IoU = 18.63
+===> traffic_cone - IoU = 18.88
+===> trailer - IoU = 30.12
+===> truck - IoU = 33.54
+===> driveable_surface - IoU = 80.2
+===> other_flat - IoU = 40.35
+===> sidewalk - IoU = 51.07
+===> terrain - IoU = 54.09
+===> manmade - IoU = 39.34
+===> vegetation - IoU = 34.0
+===> mIoU of 6019 samples: 34.9
+
