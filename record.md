@@ -285,3 +285,25 @@ inference time: 43.38 ms
 ===> mIoU of 6019 samples: 34.3
 {'mIoU': array([0.086, 0.416, 0.162, 0.403, 0.471, 0.184, 0.159, 0.185, 0.185,
        0.297, 0.332, 0.797, 0.395, 0.503, 0.534, 0.386, 0.334, 0.879])}
+
+# 无se，240906 ddr降到50x50，删除了DAPPM最后一层
+===> others - IoU = 9.24
+===> barrier - IoU = 42.67
+===> bicycle - IoU = 15.46
+===> bus - IoU = 39.82
+===> car - IoU = 47.64
+===> construction_vehicle - IoU = 18.25
+===> motorcycle - IoU = 17.14
+===> pedestrian - IoU = 18.31
+===> traffic_cone - IoU = 18.1
+===> trailer - IoU = 30.84
+===> truck - IoU = 33.2
+===> driveable_surface - IoU = 80.29
+===> other_flat - IoU = 40.84
+===> sidewalk - IoU = 51.35
+===> terrain - IoU = 54.15
+===> manmade - IoU = 40.4
+===> vegetation - IoU = 34.61
+===> mIoU of 6019 samples: 34.84
+{'mIoU': array([0.092, 0.427, 0.155, 0.398, 0.476, 0.182, 0.171, 0.183, 0.181,
+       0.308, 0.332, 0.803, 0.408, 0.514, 0.541, 0.404, 0.346, 0.882])}
