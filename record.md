@@ -329,3 +329,26 @@ inference time: 43.38 ms
 ===> vegetation - IoU = 34.0
 ===> mIoU of 6019 samples: 34.9
 
+
+# 34.84全部换成组卷积，没有semodule
+===> per class IoU of 6019 samples:
+===> others - IoU = 7.09
+===> barrier - IoU = 39.18
+===> bicycle - IoU = 10.8
+===> bus - IoU = 39.44
+===> car - IoU = 45.35
+===> construction_vehicle - IoU = 16.11
+===> motorcycle - IoU = 13.82
+===> pedestrian - IoU = 17.36
+===> traffic_cone - IoU = 15.74
+===> trailer - IoU = 27.95
+===> truck - IoU = 31.36
+===> driveable_surface - IoU = 79.43
+===> other_flat - IoU = 38.09
+===> sidewalk - IoU = 49.34
+===> terrain - IoU = 51.96
+===> manmade - IoU = 36.99
+===> vegetation - IoU = 32.11
+===> mIoU of 6019 samples: 32.48
+{'mIoU': array([0.071, 0.392, 0.108, 0.394, 0.454, 0.161, 0.138, 0.174, 0.157,
+       0.279, 0.314, 0.794, 0.381, 0.493, 0.52 , 0.37 , 0.321, 0.876])}
