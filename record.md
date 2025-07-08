@@ -352,3 +352,27 @@ inference time: 43.38 ms
 ===> mIoU of 6019 samples: 32.48
 {'mIoU': array([0.071, 0.392, 0.108, 0.394, 0.454, 0.161, 0.138, 0.174, 0.157,
        0.279, 0.314, 0.794, 0.381, 0.493, 0.52 , 0.37 , 0.321, 0.876])}
+
+
+# 用上原本的bevdepth lss， 加上中间binary监督，depth监督
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.05
+===> barrier - IoU = 42.21
+===> bicycle - IoU = 13.69
+===> bus - IoU = 40.45
+===> car - IoU = 46.8
+===> construction_vehicle - IoU = 19.31
+===> motorcycle - IoU = 14.85
+===> pedestrian - IoU = 18.67
+===> traffic_cone - IoU = 16.78
+===> trailer - IoU = 28.98
+===> truck - IoU = 33.15
+===> driveable_surface - IoU = 79.25
+===> other_flat - IoU = 38.92
+===> sidewalk - IoU = 50.62
+===> terrain - IoU = 54.38
+===> manmade - IoU = 41.17
+===> vegetation - IoU = 35.11
+===> mIoU of 6019 samples: 34.32
+{'mIoU': array([0.091, 0.422, 0.137, 0.404, 0.468, 0.193, 0.148, 0.187, 0.168,
+       0.29 , 0.332, 0.792, 0.389, 0.506, 0.544, 0.412, 0.351, 0.888])}
