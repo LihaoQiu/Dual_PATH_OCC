@@ -285,7 +285,7 @@ inference time: 43.38 ms
 {'mIoU': array([0.086, 0.416, 0.162, 0.403, 0.471, 0.184, 0.159, 0.185, 0.185,
        0.297, 0.332, 0.797, 0.395, 0.503, 0.534, 0.386, 0.334, 0.879])}
 
-# 无se，240906 ddr降到50x50，删除了DAPPM最后一层
+# 无se，240906 ddr降到50x50，删除了DAPPM最后一层.用了heightnet,没有深度监督
 # 最好 34.84
 ===> others - IoU = 9.24
 ===> barrier - IoU = 42.67
@@ -354,7 +354,7 @@ inference time: 43.38 ms
        0.279, 0.314, 0.794, 0.381, 0.493, 0.52 , 0.37 , 0.321, 0.876])}
 
 
-# 用上原本的bevdepth lss， 加上中间binary监督，depth监督
+# 用上原本的bevdepth depthnet， 加上中间binary监督，depth监督
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 9.05
 ===> barrier - IoU = 42.21
