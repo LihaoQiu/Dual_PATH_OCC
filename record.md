@@ -399,3 +399,24 @@ inference time: 43.38 ms
 ===> mIoU of 6019 samples: 34.41
 {'mIoU': array([0.09 , 0.421, 0.14 , 0.402, 0.469, 0.176, 0.155, 0.187, 0.171,
        0.288, 0.335, 0.8  , 0.396, 0.507, 0.542, 0.418, 0.351, 0.889])}
+
+# bevdepth，无深度监督，有binary监督
+===> per class IoU of 6019 samples:
+===> others - IoU = 8.53
+===> barrier - IoU = 42.08
+===> bicycle - IoU = 15.93
+===> bus - IoU = 40.38
+===> car - IoU = 47.06
+===> construction_vehicle - IoU = 18.39
+===> motorcycle - IoU = 16.51
+===> pedestrian - IoU = 18.67
+===> traffic_cone - IoU = 18.85
+===> trailer - IoU = 29.3
+===> truck - IoU = 32.83
+===> driveable_surface - IoU = 79.64
+===> other_flat - IoU = 40.06
+===> sidewalk - IoU = 50.71
+===> terrain - IoU = 53.34
+===> manmade - IoU = 39.84
+===> vegetation - IoU = 34.08
+===> mIoU of 6019 samples: 34.48
