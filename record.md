@@ -23,6 +23,32 @@ Overall
 fps: 56.42 img / s
 inference time: 17.72 ms
 
+
+# FlashOcc bevdepth depth loss baseline
+===> per class IoU of 6019 samples:
+===> others - IoU = 7.3
+===> barrier - IoU = 39.29
+===> bicycle - IoU = 10.72
+===> bus - IoU = 38.12
+===> car - IoU = 44.01
+===> construction_vehicle - IoU = 17.36
+===> motorcycle - IoU = 12.57
+===> pedestrian - IoU = 17.52
+===> traffic_cone - IoU = 13.78
+===> trailer - IoU = 26.35
+===> truck - IoU = 30.93
+===> driveable_surface - IoU = 78.73
+===> other_flat - IoU = 37.82
+===> sidewalk - IoU = 48.82
+===> terrain - IoU = 52.64
+===> manmade - IoU = 39.92
+===> vegetation - IoU = 33.65
+===> mIoU of 6019 samples: 32.33
+{'mIoU': array([0.073, 0.393, 0.107, 0.381, 0.44 , 0.174, 0.126, 0.175, 0.138,
+       0.263, 0.309, 0.787, 0.378, 0.488, 0.526, 0.399, 0.337, 0.886])}
+
+       
+
 # 240906. 没有组卷积，只有bevencoder.只有双通道
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 8.31
