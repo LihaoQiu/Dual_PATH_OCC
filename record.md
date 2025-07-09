@@ -1,4 +1,4 @@
-# FlashOcc baseline
+# 4卡FlashOcc baseline
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.34
 ===> barrier - IoU = 39.7
@@ -23,7 +23,29 @@ Overall
 fps: 56.42 img / s
 inference time: 17.72 ms
 
-
+# 8卡，flashocc没有深度监督
+===> per class IoU of 6019 samples:
+===> others - IoU = 7.61
+===> barrier - IoU = 39.7
+===> bicycle - IoU = 12.44
+===> bus - IoU = 39.16
+===> car - IoU = 44.83
+===> construction_vehicle - IoU = 14.64
+===> motorcycle - IoU = 14.99
+===> pedestrian - IoU = 17.57
+===> traffic_cone - IoU = 17.24
+===> trailer - IoU = 28.53
+===> truck - IoU = 32.19
+===> driveable_surface - IoU = 78.82
+===> other_flat - IoU = 38.5
+===> sidewalk - IoU = 48.87
+===> terrain - IoU = 52.52
+===> manmade - IoU = 38.58
+===> vegetation - IoU = 33.13
+===> mIoU of 6019 samples: 32.9
+{'mIoU': array([0.076, 0.397, 0.124, 0.392, 0.448, 0.146, 0.15 , 0.176, 0.172,
+       0.285, 0.322, 0.788, 0.385, 0.489, 0.525, 0.386, 0.331, 0.877])}
+       
 # FlashOcc bevdepth depth loss baseline
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.3
