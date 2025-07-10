@@ -1,3 +1,5 @@
+# 总结：depth net是提点的，但加入深度监督后反而会掉。魔改的heightnet比depth net效果要好
+
 # 4卡FlashOcc baseline
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 7.34
@@ -69,7 +71,27 @@ inference time: 17.72 ms
 {'mIoU': array([0.073, 0.393, 0.107, 0.381, 0.44 , 0.174, 0.126, 0.175, 0.138,
        0.263, 0.309, 0.787, 0.378, 0.488, 0.526, 0.399, 0.337, 0.886])}
 
-       
+
+# 8卡dual channel把34.84的网络中魔改的heightnet换成depth net。
+===> per class IoU of 6019 samples:
+===> others - IoU = 8.79
+===> barrier - IoU = 41.13
+===> bicycle - IoU = 15.33
+===> bus - IoU = 39.73
+===> car - IoU = 46.32
+===> construction_vehicle - IoU = 18.47
+===> motorcycle - IoU = 15.18
+===> pedestrian - IoU = 17.63
+===> traffic_cone - IoU = 17.77
+===> trailer - IoU = 29.17
+===> truck - IoU = 33.04
+===> driveable_surface - IoU = 79.74
+===> other_flat - IoU = 39.99
+===> sidewalk - IoU = 50.76
+===> terrain - IoU = 53.43
+===> manmade - IoU = 39.37
+===> vegetation - IoU = 33.95
+===> mIoU of 6019 samples: 34.11
 
 # 240906. 没有组卷积，只有bevencoder.只有双通道
 ===> per class IoU of 6019 samples:
