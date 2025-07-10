@@ -1,4 +1,4 @@
-# 总结：depth net是提点的，但加入深度监督后反而会掉。魔改的heightnet比depth net效果要好
+# 总结：在现有的学习参数配置下，depth net是提点的，但加入深度监督后反而会掉。魔改的heightnet比depth net效果要好
 
 # 4卡FlashOcc baseline
 ===> per class IoU of 6019 samples:
