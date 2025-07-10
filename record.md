@@ -490,3 +490,25 @@ inference time: 43.38 ms
 ===> manmade - IoU = 39.84
 ===> vegetation - IoU = 34.08
 ===> mIoU of 6019 samples: 34.48
+
+
+# 34.84的架构加上lss的结果c2h后和dual channel的结果concat再进预测头
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.3
+===> barrier - IoU = 42.33
+===> bicycle - IoU = 14.97
+===> bus - IoU = 39.99
+===> car - IoU = 47.63
+===> construction_vehicle - IoU = 18.77
+===> motorcycle - IoU = 16.23
+===> pedestrian - IoU = 18.4
+===> traffic_cone - IoU = 18.64
+===> trailer - IoU = 29.42
+===> truck - IoU = 33.12
+===> driveable_surface - IoU = 80.37
+===> other_flat - IoU = 40.67
+===> sidewalk - IoU = 51.57
+===> terrain - IoU = 54.26
+===> manmade - IoU = 40.41
+===> vegetation - IoU = 34.5
+===> mIoU of 6019 samples: 34.74
