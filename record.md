@@ -356,7 +356,6 @@ inference time: 43.38 ms
        0.297, 0.332, 0.797, 0.395, 0.503, 0.534, 0.386, 0.334, 0.879])}
 
 # 无se，240906 ddr降到50x50，删除了DAPPM最后一层.用了heightnet,没有深度监督
-# 最好 34.84
 ===> others - IoU = 9.24
 ===> barrier - IoU = 42.67
 ===> bicycle - IoU = 15.46
@@ -512,3 +511,28 @@ inference time: 43.38 ms
 ===> manmade - IoU = 40.41
 ===> vegetation - IoU = 34.5
 ===> mIoU of 6019 samples: 34.74
+
+
+# 34。84的结果加上了lss 3d结果的合并之后过预测头。更改了部分网络channel的大小来适应GPU显存问题
+# 最好 34.93
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.14
+===> barrier - IoU = 43.06
+===> bicycle - IoU = 15.99
+===> bus - IoU = 39.95
+===> car - IoU = 47.51
+===> construction_vehicle - IoU = 19.01
+===> motorcycle - IoU = 16.91
+===> pedestrian - IoU = 19.13
+===> traffic_cone - IoU = 19.07
+===> trailer - IoU = 30.46
+===> truck - IoU = 33.58
+===> driveable_surface - IoU = 80.32
+===> other_flat - IoU = 40.24
+===> sidewalk - IoU = 51.18
+===> terrain - IoU = 54.05
+===> manmade - IoU = 40.1
+===> vegetation - IoU = 34.1
+===> mIoU of 6019 samples: 34.93
+{'mIoU': array([0.091, 0.431, 0.16 , 0.4  , 0.475, 0.19 , 0.169, 0.191, 0.191,
+       0.305, 0.336, 0.803, 0.402, 0.512, 0.541, 0.401, 0.341, 0.88 ])}
