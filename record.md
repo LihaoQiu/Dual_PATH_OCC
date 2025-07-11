@@ -513,7 +513,7 @@ inference time: 43.38 ms
 ===> mIoU of 6019 samples: 34.74
 
 
-# 34。84的结果加上了lss 3d结果的合并之后过预测头。更改了部分网络channel的大小来适应GPU显存问题
+# 34.84的结果加上了lss 3d结果的合并之后过预测头。更改了部分网络channel的大小来适应GPU显存问题
 # 最好 34.93
 ===> per class IoU of 6019 samples:
 ===> others - IoU = 9.14
