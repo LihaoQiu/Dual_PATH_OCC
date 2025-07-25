@@ -1,0 +1,4 @@
+# 2025/07/25
+1. 加大深度loss的weight，验证其是否对主任务有影响。
+2. 探索除becwithlogit之外的loss是否更有效。
+3. 将bev_depth_feature接近来（例如fbocc）的可能性。
