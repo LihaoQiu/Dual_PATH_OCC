@@ -536,3 +536,28 @@ inference time: 43.38 ms
 ===> mIoU of 6019 samples: 34.93
 {'mIoU': array([0.091, 0.431, 0.16 , 0.4  , 0.475, 0.19 , 0.169, 0.191, 0.191,
        0.305, 0.336, 0.803, 0.402, 0.512, 0.541, 0.401, 0.341, 0.88 ])}
+
+
+
+# 纯净版+grid sample loss
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.1
+===> barrier - IoU = 43.46
+===> bicycle - IoU = 15.02
+===> bus - IoU = 40.02
+===> car - IoU = 47.58
+===> construction_vehicle - IoU = 18.43
+===> motorcycle - IoU = 16.76
+===> pedestrian - IoU = 18.77
+===> traffic_cone - IoU = 18.79
+===> trailer - IoU = 30.29
+===> truck - IoU = 33.17
+===> driveable_surface - IoU = 80.29
+===> other_flat - IoU = 39.95
+===> sidewalk - IoU = 51.01
+===> terrain - IoU = 54.12
+===> manmade - IoU = 40.32
+===> vegetation - IoU = 34.37
+===> mIoU of 6019 samples: 34.79
+{'mIoU': array([0.091, 0.435, 0.15 , 0.4  , 0.476, 0.184, 0.168, 0.188, 0.188,
+       0.303, 0.332, 0.803, 0.399, 0.51 , 0.541, 0.403, 0.344, 0.881])}
