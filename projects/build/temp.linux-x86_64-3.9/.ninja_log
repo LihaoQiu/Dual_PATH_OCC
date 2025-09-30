@@ -1,0 +1,19 @@
+# ninja log v5
+0	15823	1750230040202422799	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_sum_pool.o	a900a397bd36ce88
+0	15839	1750230040222422471	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_pooling.o	d2477dce247a5212
+0	15875	1750230040258421880	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_max_pool.o	5b02a69225834a0d
+0	39404	1750230063778035911	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_sum_pool_cuda.o	50f0b05afb92e073
+0	39463	1750230063838034927	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_max_pool_cuda.o	b2a653ac74ae7e2e
+4	703	1750230064870017991	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool_v2/src/bev_pool_cuda.o	6155ec049f6bdbcf
+4	15370	1750230079529777418	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool_v2/src/bev_pool.o	e054b5d1fb9a67ae
+3	815	1750230080649759038	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/height_voxel_pooling_inference/src/voxel_pooling_inference_forward_cuda.o	9cf64e5eb53e46ff
+3	15049	1750230094877525554	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/height_voxel_pooling_inference/src/voxel_pooling_inference_forward.o	78d8d3c177f9969b
+17	15620	1750232165183553819	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_pooling.o	3b79dcde4e532bb1
+17	15761	1750232165327551458	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_sum_pool.o	c5cc278c1addbb02
+17	15804	1750232165371550736	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_max_pool.o	5e40031d97b5c37e
+17	48598	1750232198155013171	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_max_pool_cuda.o	bc35af05f90dc7c4
+17	48632	1750232198191012581	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool/src/bev_sum_pool_cuda.o	aab1714bc6e6708d
+15	718	1750232199242995331	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool_v2/src/bev_pool_cuda.o	9fbb16838da1b6fc
+15	15293	1750232213810756457	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/bev_pool_v2/src/bev_pool.o	1b4809d5f48bec01
+15	760	1750232214878738945	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/height_voxel_pooling_inference/src/voxel_pooling_inference_forward_cuda.o	3bbcc95acc332c5a
+15	14860	1750232228970507876	/root/data/Dual_Group_OCC-main/projects/build/temp.linux-x86_64-3.9/mmdet3d_plugin/ops/height_voxel_pooling_inference/src/voxel_pooling_inference_forward.o	72a424afaeba8ec7
