@@ -40,7 +40,7 @@ grid_config = {
 
 z_bev = int((grid_config['z'][1] - grid_config['z'][0]) / grid_config['z'][2]) # n个高度
 
-work_dir = '/home/qiul1/Dual_Group_OCC-master/test/gaussian_200_eca_se_sequential_depth_ckpt'
+work_dir = '/home/qiul1/Dual_Group_OCC-master/test/cutoff_debug'
 
 voxel_size = [0.05, 0.05, 0.2] #针对真gt
 

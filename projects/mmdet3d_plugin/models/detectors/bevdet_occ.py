@@ -891,7 +891,7 @@ class BEVDetOCCLHQIUV2(BEVDepth):
         if self.optimize_depth:
             gt_depth = kwargs['gt_depth']   # (B, N_views, img_H, img_W)
             # loss_depth = self.img_view_transformer.get_depth_loss(gt_depth, depth)
-            loss_depth = self.img_view_transformer.get_blurry_depth_loss(gt_depth, depth, sigma=2.0)
+            loss_depth = self.img_view_transformer.get_blurry_depth_loss(gt_depth, depth, sigma=2.0, cutoff=50)
             losses = dict(loss_depth=loss_depth)
 
         if self.optimize_occ:

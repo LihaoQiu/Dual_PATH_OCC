@@ -856,7 +856,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
     
     
     @force_fp32()
-    def get_blurry_depth_loss(self, depth_labels, depth_preds, sigma):
+    def get_blurry_depth_loss(self, depth_labels, depth_preds, sigma, cutoff):
         """
         Args:
             depth_labels: (B, N_views, img_h, img_w)
@@ -864,10 +864,12 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         Returns:
 
         """
-        depth_labels = self.get_downsampled_blurry_gt_depth(depth_labels, sigma)
+        depth_labels = self.get_downsampled_blurry_gt_depth(depth_labels, sigma, cutoff)
         # (B*N_views, D, fH, fW) --> (B*N_views, fH, fW, D) --> (B*N_views*fH*fW, D)
         depth_preds = depth_preds.permute(0, 2, 3,
-                                          1).contiguous().view(-1, self.D)
+                                          1).contiguous()[:, :, :, :cutoff].view(-1, cutoff)
+        # depth_preds = depth_preds.permute(0, 2, 3,
+        #                                 1).contiguous()[:,].view(-1, self.D)
         fg_mask = torch.max(depth_labels, dim=1).values > 0.0
         depth_labels = depth_labels[fg_mask]
         depth_preds = depth_preds[fg_mask]
@@ -882,7 +884,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return self.loss_depth_weight * depth_loss
     
     
-    def get_downsampled_blurry_gt_depth(self, gt_depths, sigma):
+    def get_downsampled_blurry_gt_depth(self, gt_depths, sigma, cutoff):
         """
         Input:
             gt_depths: (B, N_views, img_h, img_w)
@@ -949,7 +951,11 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         dist = dist / (dist.sum(dim=-1, keepdim=True) + eps)  # (B*N_views, fH, fW, D)
 
         # Final shape: (B*N_views*fH*fW, D)
-        gt_depths = dist.view(-1, self.D).float()
+        
+        # Cut off and only supervise part of the depth distribution
+        dist_cutoff = dist[:, :, :, :cutoff]
+        gt_depths = dist_cutoff.view(-1, cutoff).float()
+        # gt_depths = dist.view(-1, self.D).float()
         return gt_depths.float()
 
 

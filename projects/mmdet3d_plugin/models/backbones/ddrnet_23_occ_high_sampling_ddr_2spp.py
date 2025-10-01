@@ -108,7 +108,7 @@ class SE_ECA_ParallelGate2d(nn.Module):
 #     #                  padding=1, bias=False)
 
 # --- conv3x3 with selectable gate: 'se' | 'eca' | 'se+eca' | None ---
-def conv3x3(in_planes, out_planes, stride=1, dilation=1, gate='sequential', eca_k=None, alpha_init=0.5, learn_alpha=True):
+def conv3x3(in_planes, out_planes, stride=1, dilation=1, gate='se', eca_k=None, alpha_init=0.5, learn_alpha=True):
     conv = nn.Conv2d(in_planes, in_planes, kernel_size=3, stride=stride, padding=1, bias=False)
     bn   = nn.BatchNorm2d(in_planes)
 
@@ -118,7 +118,7 @@ def conv3x3(in_planes, out_planes, stride=1, dilation=1, gate='sequential', eca_
         gate_block = SEModule(in_planes)
     elif gate == 'eca':
         gate_block = ECA2d(in_planes, k=eca_k)
-    elif gate == 'sequential':  # sequential multiply: x * g_se * g_eca
+    elif gate == 'sequential':  # sequential multiply: x * g_se * g_eca   # Sequential does not work. Doesn't reach 35.
         gate_block = nn.Sequential(
             ECA2d(in_planes, k=eca_k),
             SEModule(in_planes),
