@@ -614,7 +614,7 @@ class DualResNet_23_occ_high_sampling_2spp_dilation(nn.Module):
                         size=[height_output, width_output],
                         mode='bilinear') # torch.Size([1, 128, 100, 100])
 
-        x_ = self.layer5_(self.relu(x_))
+        x_ = self.layer5_(self.relu(x_))  # torch.Size([1, 128, 100, 100])
 
         x = F.interpolate(
             self.spp_high_sampling(x), # torch.Size([1, 256, 100, 100]) 

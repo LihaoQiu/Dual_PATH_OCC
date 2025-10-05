@@ -13,7 +13,6 @@ from os import path as osp
 # dist.init_process_group(backend='nccl',init_method='tcp://localhost:23456', world_size=1, rank=0)
 
 
-
 import mmcv
 import torch
 import torch.distributed as dist
