@@ -76,13 +76,12 @@ class BEVDepth(BEVDet):
         fused_in = 256 * 3
         # encoder
         self.enc1 = DoubleConv(fused_in, 256)
-        self.down1 = Down(256, 512)
+        self.down1 = Down(1024, 512)
+        self.down2 = Down(1024, 256)
         
         # bottleneck
-        self.bottleneck = DoubleConv(512, 512)
+        self.bottleneck = DoubleConv(512, 256)
         
-        # decoder
-        self.up1 = Up(256 + 512, 256)
         self.out = nn.Conv2d(256, 256, 1)
         
         ###########################
@@ -158,22 +157,18 @@ class BEVDepth(BEVDet):
     def Multiscale_lss_fuse(self, mlvl_feat):
         x0, x1, x2 = mlvl_feat
         
-     # 1) match spatial size to x0 and project channels to 256
-        target_hw = x0.shape[-2:]
-        x0p = self.proj0(x0)  # already 200x200
-        x1p = self.proj1(F.interpolate(x1, size=target_hw, mode='bilinear', align_corners=False))
-        x2p = self.proj2(F.interpolate(x2, size=target_hw, mode='bilinear', align_corners=False))
-
-        fused = torch.cat([x0p, x1p, x2p], dim=1)  # (B, 768, 200, 200)
-
         # 2) shallow U-Net
-        e1 = self.enc1(fused)        # (B,256,200,200)
-        d1 = self.down1(e1)          # (B,512,100,100)
-        b  = self.bottleneck(d1)     # (B,512,100,100)
-        u1 = self.up1(b, e1)         # (B,256,200,200)
+        # Down
+        x2_ = self.down1(x2)  # [B, 512, 400, 400]
+        x_1 = torch.cat((x1, x2_), dim=1)
+        x1_ = self.down2(x_1)  # [B, 256, 200, 200]
+        x_2 = torch.cat((x0, x1_), dim=1)
+        
+        # Bottleneck
+        b = self.bottleneck(x_2)  # [B, 256, 200, 200]
 
         # 3) output
-        out = self.out(u1)           # (B,256,200,200)
+        out = self.out(b)           # (B,256,200,200)
         
         return out
         
@@ -241,17 +236,17 @@ class BEVDepth(BEVDet):
         else:
             x = self.bev_encoder(x_)
             
-        if not self.training and self.print_feat:
-            save_filename = os.path.basename(filename)
-            # 去掉扩展名
-            stem, _ = os.path.splitext(save_filename)
-            parts = stem.split("__")
-            result = "__".join(parts[-2:])
+        # if not self.training and self.print_feat:
+        #     save_filename = os.path.basename(filename)
+        #     # 去掉扩展名
+        #     stem, _ = os.path.splitext(save_filename)
+        #     parts = stem.split("__")
+        #     result = "__".join(parts[-2:])
             
-            bevencoder_feat = x[0].detach().cpu().numpy()
-            save_path = os.path.join(self.save_bevencoder_dir, f"{result}.mat")
-            sio.savemat(save_path, {"lss_feat": bevencoder_feat})  # key = "depth"
-            print(f"Saved {save_path}, shape={bevencoder_feat.shape}")
+        #     bevencoder_feat = x[0].detach().cpu().numpy()
+        #     save_path = os.path.join(self.save_bevencoder_dir, f"{result}.mat")
+        #     sio.savemat(save_path, {"lss_feat": bevencoder_feat})  # key = "depth"
+        #     print(f"Saved {save_path}, shape={bevencoder_feat.shape}")
             
         return [x], depth, [x_], [bev_depth_feature, gt_bev_depth_feature]
 
