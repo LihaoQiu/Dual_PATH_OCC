@@ -75,7 +75,13 @@ class BEVDepth(BEVDet):
         
         fused_in = 256 * 3
         # encoder
-        self.enc1 = DoubleConv(fused_in, 256)
+        self.enc1 = DoubleConv(256, 256)
+        self.enc2 = DoubleConv(256, 256)
+        self.enc2 = DoubleConv(256, 256)
+
+        self.pool = nn.MaxPool2d(2)
+
+
         self.down1 = Down(1024, 512)
         self.down2 = Down(1024, 256)
         
@@ -155,20 +161,13 @@ class BEVDepth(BEVDet):
                 post_rots, post_trans, bda, imgs_ori]
 
     def Multiscale_lss_fuse(self, mlvl_feat):
-        x0, x1, x2 = mlvl_feat
-        
-        # 2) shallow U-Net
-        # Down
-        x2_ = self.down1(x2)  # [B, 512, 400, 400]
-        x_1 = torch.cat((x1, x2_), dim=1)
-        x1_ = self.down2(x_1)  # [B, 256, 200, 200]
-        x_2 = torch.cat((x0, x1_), dim=1)
-        
-        # Bottleneck
-        b = self.bottleneck(x_2)  # [B, 256, 200, 200]
-
-        # 3) output
-        out = self.out(b)           # (B,256,200,200)
+        x0 = mlvl_feat[0]
+        x1 = self.enc1(x)
+        x2 = sellf.pool(x1)
+        x2 = self.enc2(x2)
+        x3 = self.pool(x3)
+        x3 = self.enc3(x3)
+        out = self.out_conv(x3)
         
         return out
         
