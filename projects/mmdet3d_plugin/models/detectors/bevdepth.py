@@ -162,10 +162,10 @@ class BEVDepth(BEVDet):
 
     def Multiscale_lss_fuse(self, mlvl_feat):
         x0 = mlvl_feat[0]
-        x1 = self.enc1(x)
+        x1 = self.enc1(x0)
         x2 = sellf.pool(x1)
         x2 = self.enc2(x2)
-        x3 = self.pool(x3)
+        x3 = self.pool(x2)
         x3 = self.enc3(x3)
         out = self.out_conv(x3)
         
