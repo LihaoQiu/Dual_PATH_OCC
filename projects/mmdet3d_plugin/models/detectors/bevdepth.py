@@ -77,7 +77,7 @@ class BEVDepth(BEVDet):
         # encoder
         self.enc1 = DoubleConv(256, 256)
         self.enc2 = DoubleConv(256, 256)
-        self.enc2 = DoubleConv(256, 256)
+        self.enc3 = DoubleConv(256, 256)
 
         self.pool = nn.MaxPool2d(2)
 
