@@ -604,3 +604,27 @@ Compare to 34.54 senet result:
 ===> mIoU of 6019 samples: 37.07
 {'mIoU': array([0.093, 0.467, 0.175, 0.422, 0.501, 0.213, 0.173, 0.211, 0.207,
        0.325, 0.347, 0.821, 0.429, 0.531, 0.569, 0.44 , 0.379, 0.899])}
+
+
+# 37.37 ckpt:
+===> per class IoU of 6019 samples:
+===> others - IoU = 9.51
+===> barrier - IoU = 47.01
+===> bicycle - IoU = 19.82
+===> bus - IoU = 42.54
+===> car - IoU = 50.32
+===> construction_vehicle - IoU = 21.13
+===> motorcycle - IoU = 19.58
+===> pedestrian - IoU = 23.4
+===> traffic_cone - IoU = 22.93
+===> trailer - IoU = 31.54
+===> truck - IoU = 34.81
+===> driveable_surface - IoU = 81.84
+===> other_flat - IoU = 42.8
+===> sidewalk - IoU = 52.42
+===> terrain - IoU = 56.51
+===> manmade - IoU = 42.91
+===> vegetation - IoU = 36.15
+===> mIoU of 6019 samples: 37.37
+{'mIoU': array([0.095, 0.47 , 0.198, 0.425, 0.503, 0.211, 0.196, 0.234, 0.229,
+       0.315, 0.348, 0.818, 0.428, 0.524, 0.565, 0.429, 0.362, 0.896])}
