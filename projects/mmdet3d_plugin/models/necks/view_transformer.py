@@ -79,18 +79,21 @@ class LSSViewTransformer(BaseModule):
                 (lower_bound, upper_bound, interval).
             **kwargs: Container for other potential parameters
         """
-        level_lss = int((len(self.grid_config) - 2) / 3)
-        self.grid_lower_bound = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[0], 
-                                                     self.dict_to_infos(self.grid_config, 1, 1)[0], 
-                                                     self.dict_to_infos(self.grid_config, 2, 1)[0]])  # (min_x, min_y, min_z)
-        self.grid_interval = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[2], 
-                                                  self.dict_to_infos(self.grid_config, 1, 1)[2], 
-                                                  self.dict_to_infos(self.grid_config, 2, 1)[2]])      # (dx, dy, dz)
-        for i in range(level_lss):          
-            self.grid_size.append(torch.Tensor([(self.dict_to_infos(self.grid_config, 3*i, 1)[1] - self.dict_to_infos(self.grid_config, 3*i, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i, 1)[2],
-                                              (self.dict_to_infos(self.grid_config, 3*i+1, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+1, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+1, 1)[2],
-                                              (self.dict_to_infos(self.grid_config, 3*i+2, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+2, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+2, 1)[2]]))                   # (Dx, Dy, Dz)
-
+        # level_lss = int((len(self.grid_config) - 2) / 3)
+        # self.grid_lower_bound = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[0], 
+        #                                              self.dict_to_infos(self.grid_config, 1, 1)[0], 
+        #                                              self.dict_to_infos(self.grid_config, 2, 1)[0]])  # (min_x, min_y, min_z)
+        # self.grid_interval = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[2], 
+        #                                           self.dict_to_infos(self.grid_config, 1, 1)[2], 
+        #                                           self.dict_to_infos(self.grid_config, 2, 1)[2]])      # (dx, dy, dz)
+        # for i in range(level_lss):          
+        #     self.grid_size.append(torch.Tensor([(self.dict_to_infos(self.grid_config, 3*i, 1)[1] - self.dict_to_infos(self.grid_config, 3*i, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i, 1)[2],
+        #                                       (self.dict_to_infos(self.grid_config, 3*i+1, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+1, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+1, 1)[2],
+        #                                       (self.dict_to_infos(self.grid_config, 3*i+2, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+2, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+2, 1)[2]]))                   # (Dx, Dy, Dz)
+        self.grid_lower_bound = torch.Tensor([cfg[0] for cfg in [x, y, z]])     # (min_x, min_y, min_z)
+        self.grid_interval = torch.Tensor([cfg[2] for cfg in [x, y, z]])        # (dx, dy, dz)
+        self.grid_size = torch.Tensor([(cfg[1] - cfg[0]) / cfg[2]
+                                       for cfg in [x, y, z]])                   # (Dx, Dy, Dz)
 
 
     def dict_to_infos(self, dict_name, row, column):
@@ -271,44 +274,43 @@ class LSSViewTransformer(BaseModule):
         """
         bev_feat = []
         bev_feat_c2h = []
-        lss_resolution = len(self.grid_size)
         feat = feat.permute(0, 1, 3, 4, 2)      # (B, N, fH, fW, C)
-        for i in range(lss_resolution):
-            ranks_bev, ranks_depth, ranks_feat, \
-                interval_starts, interval_lengths = \
-                self.voxel_pooling_prepare_v2(coor, i)
-            # ranks_bev: (N_points, ),
-            # ranks_depth: (N_points, ),
-            # ranks_feat: (N_points, ),
-            # interval_starts: (N_pillar, )
-            # interval_lengths: (N_pillar, )
-            # if ranks_feat is None:
-            #     print('warning ---> no points within the predefined '
-            #         'bev receptive field')
-            #     dummy = torch.zeros(size=[
-            #         feat.shape[0], feat.shape[2],
-            #         int(self.grid_size[2]),
-            #         int(self.grid_size[1]),
-            #         int(self.grid_size[0])
-            #     ]).to(feat)     # (B, C, Dz, Dy, Dx)
-            #     dummy = torch.cat(dummy.unbind(dim=2), 1)   # (B, C*Dz, Dy, Dx)
-            #     return dummy
-            bev_feat_shape = (depth.shape[0], int(self.grid_size[i][2]),
-                            int(self.grid_size[i][1]), int(self.grid_size[i][0]),
-                            feat.shape[-1])       # (B, Dz, Dy, Dx, C)
-    
-            bev_feat_tmp = bev_pool_v2(depth, feat, ranks_depth, ranks_feat, ranks_bev,
-                                bev_feat_shape, interval_starts,
-                                interval_lengths)   # (B, C, Dz, Dy, Dx)
-            bev_feat.append(bev_feat_tmp)
-            # collapse Z
-            # if self.collapse_z:
-            bev_feat_c2h_tmp = torch.cat(bev_feat_tmp.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
-            bev_feat_c2h.append(bev_feat_c2h_tmp)
+        ranks_bev, ranks_depth, ranks_feat, \
+            interval_starts, interval_lengths = \
+            self.voxel_pooling_prepare_v2(coor)
+        # ranks_bev: (N_points, ),
+        # ranks_depth: (N_points, ),
+        # ranks_feat: (N_points, ),
+        # interval_starts: (N_pillar, )
+        # interval_lengths: (N_pillar, )
+        if ranks_feat is None:
+            print('warning ---> no points within the predefined '
+                  'bev receptive field')
+            dummy = torch.zeros(size=[
+                feat.shape[0], feat.shape[2],
+                int(self.grid_size[2]),
+                int(self.grid_size[1]),
+                int(self.grid_size[0])
+            ]).to(feat)     # (B, C, Dz, Dy, Dx)
+            dummy = torch.cat(dummy.unbind(dim=2), 1)   # (B, C*Dz, Dy, Dx)
+            return dummy
+        
+        bev_feat_shape = (depth.shape[0], int(self.grid_size[2]),
+                        int(self.grid_size[1]), int(self.grid_size[0]),
+                        feat.shape[-1])       # (B, Dz, Dy, Dx, C)
+
+        bev_feat_tmp = bev_pool_v2(depth, feat, ranks_depth, ranks_feat, ranks_bev,
+                            bev_feat_shape, interval_starts,
+                            interval_lengths)   # (B, C, Dz, Dy, Dx)
+        bev_feat.append(bev_feat_tmp)
+        # collapse Z
+        # if self.collapse_z:
+        bev_feat_c2h_tmp = torch.cat(bev_feat_tmp.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
+        bev_feat_c2h.append(bev_feat_c2h_tmp)
             
         return bev_feat_c2h, bev_feat
 
-    def voxel_pooling_prepare_v2(self, coor, level):
+    def voxel_pooling_prepare_v2(self, coor):
         """Data preparation for voxel pooling.
         Args:
             coor (torch.tensor): Coordinate of points in the lidar space in
@@ -345,9 +347,9 @@ class LSSViewTransformer(BaseModule):
         coor = torch.cat((coor, batch_idx), 1)      # (B*N*D*fH*fW, 4)   4: (x, y, z, batch_id)
 
         # filter out points that are outside box
-        kept = (coor[:, 0] >= 0) & (coor[:, 0] < self.grid_size[level][0]) & \
-               (coor[:, 1] >= 0) & (coor[:, 1] < self.grid_size[level][1]) & \
-               (coor[:, 2] >= 0) & (coor[:, 2] < self.grid_size[level][2])
+        kept = (coor[:, 0] >= 0) & (coor[:, 0] < self.grid_size[0]) & \
+               (coor[:, 1] >= 0) & (coor[:, 1] < self.grid_size[1]) & \
+               (coor[:, 2] >= 0) & (coor[:, 2] < self.grid_size[2])
         if len(kept) == 0:
             return None, None, None, None, None
 
@@ -357,9 +359,9 @@ class LSSViewTransformer(BaseModule):
 
         # get tensors from the same voxel next to each other
         ranks_bev = coor[:, 3] * (
-            self.grid_size[level][2] * self.grid_size[level][1] * self.grid_size[level][0])
-        ranks_bev += coor[:, 2] * (self.grid_size[level][1] * self.grid_size[level][0])
-        ranks_bev += coor[:, 1] * self.grid_size[level][0] + coor[:, 0]
+            self.grid_size[2] * self.grid_size[1] * self.grid_size[0])
+        ranks_bev += coor[:, 2] * (self.grid_size[1] * self.grid_size[0])
+        ranks_bev += coor[:, 1] * self.grid_size[0] + coor[:, 0]
         order = ranks_bev.argsort()
         # (N_points, ), (N_points, ), (N_points, )
         ranks_bev, ranks_depth, ranks_feat = \
@@ -496,9 +498,9 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         
         self.idx = 0
         
-        save_bin_dir = '/home/qiul1/Dual_Group_OCC-master/visualize_depth/gaussian_loss_sigma200_depth_ckpt'
-        os.makedirs(save_bin_dir, exist_ok=True)
-        self.save_bin_dir = save_bin_dir
+        # save_bin_dir = '/home/qiul1/Dual_Group_OCC-master/visualize_depth/gaussian_loss_sigma200_depth_ckpt'
+        # os.makedirs(save_bin_dir, exist_ok=True)
+        # self.save_bin_dir = save_bin_dir
 
     def get_mlp_input(self, sensor2ego, ego2global, intrin, post_rot, post_tran, bda):
         """
@@ -563,7 +565,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             depth: (B*N, D, fH, fW)
         """
         (x, rots, trans, intrins, post_rots, post_trans, bda,
-         mlp_input, gt_depth, filename) = input[:10]
+         mlp_input) = input[:8]
 
         B, N, C, H, W = x.shape
         x = x.view(B * N, C, H, W)      # (B*N_views, C, fH, fW)
@@ -572,32 +574,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         depth_digit = x[:, :self.D, ...]    # (B*N_views, D, fH, fW)
         tran_feat = x[:, self.D:self.D + self.out_channels, ...]    # (B*N_views, C_context, fH, fW)
         
-        # =======================================
-        # For offline parameter testing only
-        
-        
-        
-        
-        # ==============================
-        # gt depth as
-        # gt_depth = gt_depth[0]        
-        # gt_depth_oh = self.depth_to_onehot_bins(gt_depth=gt_depth)
-        # # gt_depth_gaus = self.blur_depth_onehot(gt_depth_oh, sigma=1.5)
-        # tran_feat_gt = gt_depth_oh[:, self.D:self.D + self.out_channels, ...]
-        # gt_depth = gt_depth_oh[:, :self.D, ...] 
-        # bev_feat_c2h, depth, bev_feat = self.view_transform(input, gt_depth, tran_feat)
-        # ===========================================
-        
         depth = depth_digit.softmax(dim=1)  # (B*N_views, D, fH, fW)
-        
-        # Propagate near close feature to close faetures
-        # TODO
-
-        # if sigma is not None:
-        #     bin_size = self.grid_config['depth'][2]  # or self.grid_config['depth'][2]
-        #     depth = self._blur_along_depth(depth, sigma_m=sigma, bin_size_m=bin_size)
-        # else:
-        #     depth = depth
         
         # if not self.training:
         #     self.idx += 1
@@ -895,7 +872,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
     
     
     @force_fp32()
-    def get_blurry_depth_loss(self, depth_labels, depth_preds, sigma, cutoff):
+    def get_blurry_depth_loss(self, depth_labels, depth_preds, sigma):
         """
         Args:
             depth_labels: (B, N_views, img_h, img_w)
@@ -903,7 +880,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         Returns:
 
         """
-        depth_labels = self.get_downsampled_blurry_gt_depth(depth_labels, sigma, cutoff)
+        depth_labels = self.get_downsampled_blurry_gt_depth(depth_labels, sigma)
         # (B*N_views, D, fH, fW) --> (B*N_views, fH, fW, D) --> (B*N_views*fH*fW, D)
         depth_preds = depth_preds.permute(0, 2, 3,
                                           1).contiguous().view(-1, self.D)
@@ -923,7 +900,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return self.loss_depth_weight * depth_loss
     
     
-    def get_downsampled_blurry_gt_depth(self, gt_depths, sigma, cutoff):
+    def get_downsampled_blurry_gt_depth(self, gt_depths, sigma):
         """
         Input:
             gt_depths: (B, N_views, img_h, img_w)
@@ -965,13 +942,43 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
                                 gt_depths, torch.zeros_like(gt_depths))     # (B*N_views, fH, fW)
 
         #########################
-        indices = torch.arange(self.D, device=gt_depths.device).float()  # (D,)    
-        probs = torch.exp(-0.5 * ((indices.view(1, 1, 1, -1) - gt_depths.unsqueeze(-1)) / sigma) ** 2).view(-1, self.D)
-        probs = probs / probs.sum(dim=-1, keepdim=True)
+        # indices = torch.arange(self.D, device=gt_depths.device).float()  # (D,)    
+        # probs = torch.exp(-0.5 * ((indices.view(1, 1, 1, -1) - gt_depths.unsqueeze(-1)) / sigma) ** 2).view(-1, self.D)
+        # probs = probs / probs.sum(dim=-1, keepdim=True)
+        # return probs.float()
+
+        # Final shape: (B*N_views*fH*fW, D)
+        ###########################
+                # TODO change this from one hot to a certain distribution
+        valid_mask = gt_depths > 0.0
+
+        # Center (fractional) in 0..D-1 bin space; invalid stays <= -1 after subtraction
+        eps = 1e-8
+        mu = gt_depths - 0.0  # (B*N_views, fH, fW)
+        push_m = 0.0
+        d_int = float(self.grid_config['depth'][2])  # bin size in meters (e.g., 0.5)
+        push_bins = push_m / (d_int + eps)
+        
+        mu = mu + push_bins
+
+        # Bin coordinates [0..D-1]
+        bins = torch.arange(self.D, device=gt_depths.device, dtype=gt_depths.dtype).view(1, 1, 1, self.D)
+
+        # Unnormalized Gaussian: exp(-0.5 * ((k - mu)/sigma)^2)
+        dist = torch.exp(-0.5 * ((bins - mu.unsqueeze(-1)) / (sigma + eps)) ** 2)  # (B*N_views, fH, fW, D)
+
+        # Zero out invalid pixels to preserve your original "all zeros for invalid" behavior
+        # dist = torch.where(valid_mask.unsqueeze(-1), dist, torch.zeros_like(dist))
+
+        # Normalize each pixel's distribution
+        dist = dist / (dist.sum(dim=-1, keepdim=True) + eps)  # (B*N_views, fH, fW, D)
 
         # Final shape: (B*N_views*fH*fW, D)
         
-        return probs.float()
+        # Cut off and only supervise part of the depth distribution
+        gt_depths = dist.view(-1, self.D).float()
+        return gt_depths
+        ###########################
 
 
 @NECKS.register_module()

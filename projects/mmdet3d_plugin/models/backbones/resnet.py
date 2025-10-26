@@ -70,7 +70,10 @@ class CustomResNet(nn.Module):
             ]
         """
         feats = []
-        x_tmp = x
+        if isinstance(x, (list, tuple)):
+            x_tmp = x[0]
+        else:
+            x_tmp = x
         for lid, layer in enumerate(self.layers):
             if self.with_cp:
                 x_tmp = checkpoint.checkpoint(layer, x_tmp)

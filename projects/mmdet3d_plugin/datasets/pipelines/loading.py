@@ -273,7 +273,7 @@ class PrepareImageInputs(object):
                     # 对选择的邻近帧图像也进行增广, 增广参数与当前帧图像相同.
                     img_adjacent = self.img_transform_core(
                         img_adjacent,
-                        resize_dims=resize_dims,
+                        resize_dims=resize_dim,
                         crop=crop,
                         flip=flip,
                         rotate=rotate)

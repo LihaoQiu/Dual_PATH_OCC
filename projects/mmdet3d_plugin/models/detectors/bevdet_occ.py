@@ -891,7 +891,7 @@ class BEVDetOCCLHQIUV2(BEVDepth):
         if self.optimize_depth:
             gt_depth = kwargs['gt_depth']   # (B, N_views, img_H, img_W)
             # loss_depth = self.img_view_transformer.get_depth_loss(gt_depth, depth)
-            loss_depth = self.img_view_transformer.get_blurry_depth_loss(gt_depth, depth, sigma=1.5, cutoff=-1)
+            loss_depth = self.img_view_transformer.get_blurry_depth_loss(gt_depth, depth, sigma=1.5)
             losses = dict(loss_depth=loss_depth)
 
         if self.optimize_occ:
@@ -1025,32 +1025,17 @@ class BEVDetOCCLHQIUV2(BEVDepth):
 
 
 @DETECTORS.register_module()
-class BEVDetOCCLHQIUV3(BEVDepth):
+class BEVDetOCCLHQIUSequential(BEVStereo4D):
     def __init__(self,
-                 od_bev_encoder_backbone,
-                 od_bev_encoder_neck,
-                 pts_bbox_head,
                  occ_head=None,
                  upsample=False,
                  train_od=False,
                  aux_super_head = None,
-                 optimize_depth=False,
-                 optimize_occ=False,
-                 dual_path=False,
                  channel_num=128,
-                 stage_one=False,
-                 stage_two=False,
-                 stage_three=False,
                  **kwargs):
-        super(BEVDetOCCLHQIUV3, self).__init__(od_bev_encoder_backbone=od_bev_encoder_backbone,
-                                               od_bev_encoder_neck=od_bev_encoder_neck,
-                                               pts_bbox_head=pts_bbox_head,
-                                               **kwargs)
+        super(BEVDetOCCLHQIUSequential, self).__init__(**kwargs)
         self.occ_head = build_head(occ_head)
         self.upsample = upsample
-        self.optimize_depth = optimize_depth
-        self.optimize_occ = optimize_occ
-        self.dual_path = dual_path
         self.channel = channel_num
         self.predictor = nn.Sequential(
                 nn.Linear(256, 512),
@@ -1061,15 +1046,6 @@ class BEVDetOCCLHQIUV3(BEVDepth):
             self.aux_super_head = build_head(aux_super_head)
         else:
             self.aux_super_head = None
-        
-        ### OD
-        self.stage_one = stage_one
-        self.stage_two = stage_two
-        self.stage_three = stage_three
-
-        self.od_bev_encoder_backbone = build_backbone(od_bev_encoder_backbone)
-        self.od_bev_encoder_neck = build_neck(od_bev_encoder_neck)
-        self.pts_bbox_head = build_head(pts_bbox_head)
 
     def forward_train(self,
                       points=None,
@@ -1110,35 +1086,19 @@ class BEVDetOCCLHQIUV3(BEVDepth):
         # img_feats: List[(B, C, Dz, Dy, Dx)/(B, C, Dy, Dx) , ]
         # pts_feats: None
         # depth: (B*N_views, D, fH, fW)
-        # import pdb;pdb.set_trace()
-        img_feats, pts_feats, depth, lss_feats = self.extract_feat(
-            points, img_inputs=img_inputs, img_metas=img_metas, **kwargs)
+
+        img_feats, pts_feats, depth = self.extract_feat(
+            points, img_inputs=img_inputs, img_metas=img_metas, sigma=None, **kwargs)
+
+        # Todo:
+        # 融合两路的特征. LSS出来是bchwz，和解码head出来后的bchwz进行融合
 
         losses = dict()
         voxel_semantics = kwargs['voxel_semantics']     # (B, Dx, Dy, Dz)
         mask_camera = kwargs['mask_camera']     # (B, Dx, Dy, Dz)
 
-        if self.stage_two:
-            # TODO add od bev backbone and neck
-            x = self.od_bev_encoder_backbone(torch.cat(lss_feats[0].unbind(dim=2), 1))
-            x = self.od_bev_encoder_neck(x)
-            if type(x) in [list, tuple]:
-                x = x[0]
-            outs = self.pts_bbox_head(x)
-            loss_inputs = [gt_bboxes_3d, gt_labels_3d, outs]
-            loss_bbox = self.pts_bbox_head.loss(*loss_inputs)
-            losses.update(loss_bbox)
-        
-        if self.optimize_depth:
-            gt_depth = kwargs['gt_depth']   # (B, N_views, img_H, img_W)
-            loss_depth = self.img_view_transformer.get_depth_loss(gt_depth, depth)
-            losses = dict(loss_depth=loss_depth)
-
-        if self.optimize_occ:
-            binary_loss = self.occ_head.binary_occupancy_loss(lss_feats[0], voxel_semantics, mask_camera)
-            losses.update(binary_loss)
-
         occ_bev_feature = img_feats[0]
+        
         if self.aux_super_head is not None:
             B,C,Dx,Dy = occ_bev_feature.shape
             occ_bev_feature_aux = occ_bev_feature[:,C//2:,:,:]
@@ -1147,13 +1107,7 @@ class BEVDetOCCLHQIUV3(BEVDepth):
             occ_bev_feature = F.interpolate(occ_bev_feature, scale_factor=2,
                                             mode='bilinear', align_corners=True)
 
-
         B, CZ, H, W = occ_bev_feature.shape
-        # TODO lss feats c2h and concate or add
-        if self.dual_path:
-            occ_bev_feature = occ_bev_feature.view(B, self.channel, int(CZ / self.channel), H, W)
-            # occ_bev_feature = torch.cat((occ_bev_feature, lss_feats[0]), dim=1) # 34.93
-            occ_bev_feature = occ_bev_feature + lss_feats[0]  # 34.87
 
         loss_occ = self.forward_occ_train(occ_bev_feature, voxel_semantics, mask_camera)
         losses.update(loss_occ)

@@ -122,9 +122,9 @@ class BEVDet(CenterPoint):
                 post_trans:  (B, N_views, 3)
                 bda_rot:  (B, 3, 3)
         """
-        img_feats, depth, lss_feats = self.extract_img_feat(img_inputs, img_metas, **kwargs)
+        img_feats, depth = self.extract_img_feat(img_inputs, img_metas, **kwargs)
         pts_feats = None
-        return img_feats, pts_feats, depth, lss_feats
+        return img_feats, pts_feats, depth
 
     def forward_train(self,
                       points=None,

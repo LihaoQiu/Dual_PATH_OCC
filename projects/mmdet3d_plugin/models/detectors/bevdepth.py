@@ -65,7 +65,7 @@ class BEVDepth(BEVDet):
         
         
         ########################### lss feat fuse
-        self.lss_level = kwargs['lss_level']
+        # self.lss_level = kwargs['lss_level']
         self.grid_config = kwargs['grid_config']
         self.z_bev = kwargs['z_bev']
         
@@ -73,16 +73,17 @@ class BEVDepth(BEVDet):
         self.proj1 = nn.Conv2d(512, 256, 1, bias=False)
         self.proj2 = nn.Conv2d(1024, 256, 1, bias=False)
         
-        fused_in = 256 * 3
         # encoder
-        self.enc1 = DoubleConv(fused_in, 256)
+        self.enc1 = DoubleConv(256, 256)
+        self.enc2 = DoubleConv(256, 256)
+        self.enc3 = DoubleConv(256, 256)
+
+        self.pool = nn.MaxPool2d(2)
+
         self.down1 = Down(1024, 512)
         self.down2 = Down(1024, 256)
-        
-        # bottleneck
-        self.bottleneck = DoubleConv(512, 256)
-        
-        self.out = nn.Conv2d(256, 256, 1)
+    
+        self.out_conv = nn.Conv2d(256, 256, 1)
         
         ###########################
         save_bin_dir = '/home/qiul1/Dual_Group_OCC-master/visualize_lss_feature/gaussian_loss_supervision'
@@ -155,20 +156,13 @@ class BEVDepth(BEVDet):
                 post_rots, post_trans, bda, imgs_ori]
 
     def Multiscale_lss_fuse(self, mlvl_feat):
-        x0, x1, x2 = mlvl_feat
-        
-        # 2) shallow U-Net
-        # Down
-        x2_ = self.down1(x2)  # [B, 512, 400, 400]
-        x_1 = torch.cat((x1, x2_), dim=1)
-        x1_ = self.down2(x_1)  # [B, 256, 200, 200]
-        x_2 = torch.cat((x0, x1_), dim=1)
-        
-        # Bottleneck
-        b = self.bottleneck(x_2)  # [B, 256, 200, 200]
-
-        # 3) output
-        out = self.out(b)           # (B,256,200,200)
+        x0 = mlvl_feat[0]
+        x1 = self.enc1(x0)
+        x2 = self.pool(x1)
+        x2 = self.enc2(x2)
+        x3 = self.pool(x2)
+        x3 = self.enc3(x3)
+        out = self.out_conv(x3)
         
         return out
         

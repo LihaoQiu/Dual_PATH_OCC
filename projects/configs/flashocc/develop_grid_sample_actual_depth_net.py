@@ -40,7 +40,7 @@ grid_config = {
 
 z_bev = int((grid_config['z'][1] - grid_config['z'][0]) / grid_config['z'][2]) # n个高度
 
-work_dir = '/home/qiul1/Dual_Group_OCC-master/test/gaussian_100_depth_ckpt'
+work_dir = '/home/qiul1/Dual_Group_OCC-master/test/gaussian_150_depth_ckpt'
 
 voxel_size = [0.05, 0.05, 0.2] #针对真gt
 
@@ -77,6 +77,9 @@ model = dict(
     dual_path=False,
     grid_sample=False,
     channel_num=numC_Trans,
+    lss_level=int(len(grid_config)-2)/3,
+    grid_config=grid_config,
+    z_bev=z_bev,
     img_backbone=dict(
         type='ResNet',
         depth=50,
