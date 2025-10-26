@@ -144,7 +144,11 @@ def main():
                 print(_module_path)
                 import sys
                 sys.path.append("/home/qiul1/Dual_Group_OCC-master/")
-                plg_lib = importlib.import_module(_module_path[1:])
+                try:
+                    plg_lib = importlib.import_module(_module_path[1:])
+                except:
+                    plg_lib = importlib.import_module(_module_path)
+                    
             else:
                 # import dir is the dirpath for the config file
                 _module_dir = os.path.dirname(args.config)
