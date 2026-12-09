@@ -7,6 +7,10 @@ from ...ops import bev_pool_v2
 from ..model_utils import DepthNet
 from torch.cuda.amp.autocast_mode import autocast
 import torch.nn.functional as F
+import math
+import os
+import numpy as np
+import scipy.io as sio
 
 
 @NECKS.register_module(force=True)
@@ -48,6 +52,7 @@ class LSSViewTransformer(BaseModule):
         super(LSSViewTransformer, self).__init__()
         self.grid_config = grid_config
         self.downsample = downsample
+        self.grid_size = []
         self.create_grid_infos(**grid_config)
         self.sid = sid
         self.frustum = self.create_frustum(grid_config['depth'],
@@ -59,6 +64,7 @@ class LSSViewTransformer(BaseModule):
         self.accelerate = accelerate
         self.initial_flag = True
         self.collapse_z = collapse_z
+
 
     def create_grid_infos(self, x, y, z, **kwargs):
         """Generate the grid information including the lower bound, interval,
@@ -73,10 +79,43 @@ class LSSViewTransformer(BaseModule):
                 (lower_bound, upper_bound, interval).
             **kwargs: Container for other potential parameters
         """
+        # level_lss = int((len(self.grid_config) - 2) / 3)
+        # self.grid_lower_bound = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[0],
+        #                                              self.dict_to_infos(self.grid_config, 1, 1)[0],
+        #                                              self.dict_to_infos(self.grid_config, 2, 1)[0]])  # (min_x, min_y, min_z)
+        # self.grid_interval = torch.Tensor([self.dict_to_infos(self.grid_config, 0, 1)[2],
+        #                                           self.dict_to_infos(self.grid_config, 1, 1)[2],
+        #                                           self.dict_to_infos(self.grid_config, 2, 1)[2]])      # (dx, dy, dz)
+        # for i in range(level_lss):
+        #     self.grid_size.append(torch.Tensor([(self.dict_to_infos(self.grid_config, 3*i, 1)[1] - self.dict_to_infos(self.grid_config, 3*i, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i, 1)[2],
+        #                                       (self.dict_to_infos(self.grid_config, 3*i+1, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+1, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+1, 1)[2],
+        #                                       (self.dict_to_infos(self.grid_config, 3*i+2, 1)[1] - self.dict_to_infos(self.grid_config, 3*i+2, 1)[0]) / self.dict_to_infos(self.grid_config, 3*i+2, 1)[2]]))                   # (Dx, Dy, Dz)
         self.grid_lower_bound = torch.Tensor([cfg[0] for cfg in [x, y, z]])     # (min_x, min_y, min_z)
         self.grid_interval = torch.Tensor([cfg[2] for cfg in [x, y, z]])        # (dx, dy, dz)
         self.grid_size = torch.Tensor([(cfg[1] - cfg[0]) / cfg[2]
                                        for cfg in [x, y, z]])                   # (Dx, Dy, Dz)
+
+
+    def dict_to_infos(self, dict_name, row, column):
+        return list(dict_name.items())[row][column]
+
+    # def create_grid_infos(self, x, y, z, **kwargs):
+    #     """Generate the grid information including the lower bound, interval,
+    #     and size.
+
+    #     Args:
+    #         x (tuple(float)): Config of grid alone x axis in format of
+    #             (lower_bound, upper_bound, interval).
+    #         y (tuple(float)): Config of grid alone y axis in format of
+    #             (lower_bound, upper_bound, interval).
+    #         z (tuple(float)): Config of grid alone z axis in format of
+    #             (lower_bound, upper_bound, interval).
+    #         **kwargs: Container for other potential parameters
+    #     """
+    #     self.grid_lower_bound = torch.Tensor([cfg[0] for cfg in [x, y, z]])     # (min_x, min_y, min_z)
+    #     self.grid_interval = torch.Tensor([cfg[2] for cfg in [x, y, z]])        # (dx, dy, dz)
+    #     self.grid_size = torch.Tensor([(cfg[1] - cfg[0]) / cfg[2]
+    #                                    for cfg in [x, y, z]])                   # (Dx, Dy, Dz)
 
     def create_frustum(self, depth_cfg, input_size, downsample):
         """Generate the frustum template for each image.
@@ -176,17 +215,16 @@ class LSSViewTransformer(BaseModule):
 
         # post-transformation
         # (D, fH, fW, 3) - (B, N, 1, 1, 1, 3) --> (B, N, D, fH, fW, 3)
-        points = self.frustum.to(sensor2ego) - post_trans.view(B, N, 1, 1, 1, 3)
+        points = self.frustum.to(sensor2ego) - post_trans.view(B, N, 1, 1, 1, 3)  # post_trans：2D数据增强的T
         # (B, N, 1, 1, 1, 3, 3) @ (B, N, D, fH, fW, 3, 1)  --> (B, N, D, fH, fW, 3, 1)
-        points = torch.inverse(post_rots).view(B, N, 1, 1, 1, 3, 3)\
-            .matmul(points.unsqueeze(-1))
+        points = torch.inverse(post_rots).view(B, N, 1, 1, 1, 3, 3).matmul(points.unsqueeze(-1))  # post_rots:2D数据增强的R
 
         # cam_to_ego
         # (B, N_, D, fH, fW, 3, 1)  3: (du, dv, d)
         points = torch.cat(
             (points[..., :2, :] * points[..., 2:3, :], points[..., 2:3, :]), 5)
         # R_{c->e} @ K^-1
-        combine = sensor2ego[:, :, :3, :3].matmul(torch.inverse(cam2imgs))
+        combine = sensor2ego[:, :, :3, :3].matmul(torch.inverse(cam2imgs))  # sensor2ego是外参。cam2image是内参
         # (B, N, 1, 1, 1, 3, 3) @ (B, N, D, fH, fW, 3, 1)  --> (B, N, D, fH, fW, 3, 1)
         # --> (B, N, D, fH, fW, 3)
         points = combine.view(B, N, 1, 1, 1, 3, 3).matmul(points).squeeze(-1)
@@ -196,7 +234,7 @@ class LSSViewTransformer(BaseModule):
         # (B, 1, 1, 1, 3, 3) @ (B, N, D, fH, fW, 3, 1) --> (B, N, D, fH, fW, 3, 1)
         # --> (B, N, D, fH, fW, 3)
         points = bda.view(B, 1, 1, 1, 1, 3,
-                          3).matmul(points.unsqueeze(-1)).squeeze(-1)
+                          3).matmul(points.unsqueeze(-1)).squeeze(-1)  # bda是bev空间的3D数据增强
         return points
 
     def init_acceleration_v2(self, coor):
@@ -234,6 +272,9 @@ class LSSViewTransformer(BaseModule):
         Returns:
             bev_feat: (B, C*Dz(=1), Dy, Dx)
         """
+        bev_feat = []
+        bev_feat_c2h = []
+        feat = feat.permute(0, 1, 3, 4, 2)      # (B, N, fH, fW, C)
         ranks_bev, ranks_depth, ranks_feat, \
             interval_starts, interval_lengths = \
             self.voxel_pooling_prepare_v2(coor)
@@ -254,17 +295,20 @@ class LSSViewTransformer(BaseModule):
             dummy = torch.cat(dummy.unbind(dim=2), 1)   # (B, C*Dz, Dy, Dx)
             return dummy
 
-        feat = feat.permute(0, 1, 3, 4, 2)      # (B, N, fH, fW, C)
         bev_feat_shape = (depth.shape[0], int(self.grid_size[2]),
-                          int(self.grid_size[1]), int(self.grid_size[0]),
-                          feat.shape[-1])       # (B, Dz, Dy, Dx, C)
-        bev_feat = bev_pool_v2(depth, feat, ranks_depth, ranks_feat, ranks_bev,
-                               bev_feat_shape, interval_starts,
-                               interval_lengths)    # (B, C, Dz, Dy, Dx)
+                        int(self.grid_size[1]), int(self.grid_size[0]),
+                        feat.shape[-1])       # (B, Dz, Dy, Dx, C)
+
+        bev_feat_tmp = bev_pool_v2(depth, feat, ranks_depth, ranks_feat, ranks_bev,
+                            bev_feat_shape, interval_starts,
+                            interval_lengths)   # (B, C, Dz, Dy, Dx)
+        bev_feat.append(bev_feat_tmp)
         # collapse Z
-        if self.collapse_z:
-            bev_feat = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
-        return bev_feat
+        # if self.collapse_z:
+        bev_feat_c2h_tmp = torch.cat(bev_feat_tmp.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
+        bev_feat_c2h.append(bev_feat_c2h_tmp)
+
+        return bev_feat_c2h, bev_feat
 
     def voxel_pooling_prepare_v2(self, coor):
         """Data preparation for voxel pooling.
@@ -373,14 +417,19 @@ class LSSViewTransformer(BaseModule):
                                    self.ranks_feat, self.ranks_bev,
                                    bev_feat_shape, self.interval_starts,
                                    self.interval_lengths)   # (B, C, Dz, Dy, Dx)
-
-            bev_feat = bev_feat.squeeze(2)      # (B, C, Dy, Dx)
+            # FlashOcc channel-to-height: preserve all Z bins and fold them
+            # into the channel dimension, matching voxel_pooling_v2 below.
+            # Keep the list wrapper because downstream multiscale fusion
+            # expects mlvl_feat[0] to be B x (C*Z) x H x W.
+            bev_feat_c2h = [
+                torch.cat(bev_feat.unbind(dim=2), dim=1)
+            ]
         else:
             coor = self.get_ego_coor(*input[1:7])   # (B, N, D, fH, fW, 3)
-            bev_feat = self.voxel_pooling_v2(
+            bev_feat_c2h, bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
                 tran_feat.view(B, N, self.out_channels, H, W))      # (B, C*Dz(=1), Dy, Dx)
-        return bev_feat, depth
+        return bev_feat_c2h, depth, bev_feat
 
     def view_transform(self, input, depth, tran_feat):
         """
@@ -445,6 +494,14 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             context_channels=self.out_channels,
             depth_channels=self.D,
             **depthnet_cfg)
+
+        self.match_conv = nn.Conv1d(
+                in_channels=88,
+                out_channels=256,
+                kernel_size=1
+            )
+
+        self.idx = 0
 
     def get_mlp_input(self, sensor2ego, ego2global, intrin, post_rot, post_tran, bda):
         """
@@ -513,12 +570,107 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
 
         B, N, C, H, W = x.shape
         x = x.view(B * N, C, H, W)      # (B*N_views, C, fH, fW)
+
         x = self.depth_net(x, mlp_input, stereo_metas)      # (B*N_views, D+C_context, fH, fW)
         depth_digit = x[:, :self.D, ...]    # (B*N_views, D, fH, fW)
         tran_feat = x[:, self.D:self.D + self.out_channels, ...]    # (B*N_views, C_context, fH, fW)
+
         depth = depth_digit.softmax(dim=1)  # (B*N_views, D, fH, fW)
-        bev_feat, depth = self.view_transform(input, depth, tran_feat)
-        return bev_feat, depth
+
+        bev_feat_c2h, depth, bev_feat = self.view_transform(input, depth, tran_feat)
+        return bev_feat_c2h, depth, bev_feat
+
+    def _blur_along_depth(self, prob, sigma_m, bin_size_m: float):
+        """
+        prob: [B*N, D, fH, fW]
+        sigma_m: scalar Tensor (meters), requires_grad=True
+        """
+        # convert meters -> bins, keep grad
+        sigma_bins = (sigma_m / bin_size_m).clamp(1e-3, 20.0)
+
+        # choose odd kernel size covering ~±3σ (size itself needn't be differentiable)
+        ksize = int(2 * math.ceil(3.0 * float(sigma_bins.detach().cpu())) + 1)
+
+        # (optional) cap kernel so it's not larger than the depth dimension
+        D = prob.shape[1]
+        ksize = min(ksize, 2 * D - 1)
+
+        # build 1D Gaussian kernel along depth (keep sigma with grad on the correct device)
+        z = torch.arange(ksize, device=prob.device, dtype=prob.dtype) - ksize // 2
+        sigma_bins_dev = sigma_bins.to(prob.device)
+        kernel = torch.exp(-0.5 * (z / sigma_bins_dev)**2)
+        kernel = kernel / kernel.sum()
+        kernel = kernel.view(1, 1, ksize)  # [out_ch=1, in_ch=1, K]
+
+        # depthwise blur: [B*N, D, H, W] -> [B*N*H*W, 1, D] -> conv1d -> reshape back
+        Bn, D, H, W = prob.shape
+        x = prob.permute(0, 2, 3, 1).reshape(-1, 1, D)
+        y = F.conv1d(x, kernel, padding=ksize // 2)
+        prob_blur = y.view(Bn, H, W, D).permute(0, 3, 1, 2)
+        return prob_blur
+
+
+    def depth_to_onehot_bins(
+        self,
+        gt_depth,
+        D=152,
+        bin_size=0.5,
+        d_min=1.0,
+        out_hw=(16, 44),
+        invalid_threshold=0.0,
+        keep_mask=True
+    ):
+        B, Nc, H, W = gt_depth.shape
+        Bn = B * Nc
+
+        depth = gt_depth.reshape(Bn, H, W)  # [B*n_cam, H, W]
+
+        d_max = d_min + D * bin_size
+        valid = (depth > invalid_threshold) & (depth >= d_min) & (depth < d_max)
+
+        idx = torch.floor((depth - d_min) / bin_size).clamp(0, D - 1).long()  # [Bn, H, W]
+
+        depth_oh = F.one_hot(idx, num_classes=D).permute(0, 3, 1, 2).float()  # [Bn, D, H, W]
+
+        depth_oh = depth_oh * valid.unsqueeze(1).float()
+
+        depth_oh = F.interpolate(depth_oh, size=out_hw, mode='nearest')
+
+        return depth_oh
+
+
+    def blur_depth_onehot(
+        self,
+        depth_oh: torch.Tensor,
+        sigma: float,
+        bin_num = 152,
+        bin_size_m: float = 0.5,
+        d_min: float = 0.0,
+        push_m: float = 0.0,
+        use_bin_centers: bool = False,
+        eps: float = 1e-8,
+    ):
+        Bn, D, H, W = depth_oh.shape
+        device, dtype = depth_oh.device, depth_oh.dtype
+
+        sums = depth_oh.sum(dim=1, keepdim=True)      # [Bn,1,H,W]
+        valid = depth_oh > 0.0
+
+        idx = depth_oh.argmax(dim=1).to(dtype)        # [Bn,H,W]  (0..D-1)
+
+        mu = idx - 1
+
+        mu = mu + float(push_m)
+
+        bins = torch.arange(bin_num, device=device, dtype=dtype).view(1, bin_num, 1, 1)
+
+        # Unnormalized Gaussian: exp(-0.5 * ((k - mu)/sigma)^2)
+        dist = torch.exp(-0.5 * ((bins - mu.unsqueeze(1)) / (sigma + eps)) ** 2)  # (B*N_views, fH, fW, D)
+
+        dist = dist / (dist.sum(dim=1, keepdim=True) + eps)
+        dist = torch.where(valid, dist, torch.zeros_like(dist))
+        return dist
+
 
     def get_downsampled_gt_depth(self, gt_depths):
         """
@@ -587,6 +739,139 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
                 reduction='none',
             ).sum() / max(1.0, fg_mask.sum())
         return self.loss_depth_weight * depth_loss
+
+    @force_fp32()
+    def get_depth_l2_loss(self, depth_labels, depth_preds):
+        """
+        Args:
+            depth_labels: (B, N_views, img_h, img_w)
+            depth_preds: (B*N_views, D, fH, fW)
+        Returns:
+
+        """
+        B, N_views = depth_labels.shape[:2]
+
+        depth_preds = depth_preds.view(B * N_views, len(depth_preds[1]), -1)
+
+        depth_preds = self.match_conv(depth_preds)  # (24, 256, 704)
+
+        depth_preds = depth_preds.permute(0, 2, 1)
+
+        depth_labels = depth_labels.view(B * N_views, -1, depth_labels.shape[-1])
+
+        depth_labels = depth_labels.permute(0, 2, 1)
+
+        depth_preds = depth_preds.reshape(-1, depth_preds.shape[-1])         # (4*6*256*704, 88)
+        depth_labels = depth_labels.reshape(-1, depth_preds.shape[-1])        # (4*6*256*704, 88)
+
+        fg_mask = torch.max(depth_labels, dim=1).values > 0.0
+
+        depth_preds = depth_preds[fg_mask]
+        depth_labels = depth_labels[fg_mask]
+
+        with autocast(enabled=False):
+            depth_loss = F.mse_loss(
+                depth_preds,
+                depth_labels,
+                reduction='mean'
+            )
+
+        return self.loss_depth_weight * depth_loss
+
+
+    @force_fp32()
+    def get_blurry_depth_loss(self, depth_labels, depth_preds, sigma):
+        """
+        Args:
+            depth_labels: (B, N_views, img_h, img_w)
+            depth_preds: (B*N_views, D, fH, fW)
+        Returns:
+
+        """
+        depth_labels = self.get_downsampled_blurry_gt_depth(depth_labels, sigma)
+        # (B*N_views, D, fH, fW) --> (B*N_views, fH, fW, D) --> (B*N_views*fH*fW, D)
+        depth_preds = depth_preds.permute(0, 2, 3,
+                                          1).contiguous().view(-1, self.D)
+        # depth_preds = depth_preds.permute(0, 2, 3,
+        #                                 1).contiguous()[:,].view(-1, self.D)
+        fg_mask = torch.max(depth_labels, dim=1).values > 0.0
+        depth_labels = depth_labels[fg_mask]
+        depth_preds = depth_preds[fg_mask]
+        eps = 1e-8
+        q = depth_preds.clamp_min(eps)
+        q = q / (q.sum(dim=1, keepdim=True) + eps)      # normalize to a categorical distribution
+        log_q = q.log()
+        with autocast(enabled=False):
+            # Soft cross-entropy = -sum p * log q
+            depth_loss = -(depth_labels * log_q).sum(dim=1)  # (M,)
+            depth_loss = depth_loss.sum() / max(1.0, fg_mask.sum())
+        return self.loss_depth_weight * depth_loss
+
+
+    def get_downsampled_blurry_gt_depth(self, gt_depths, sigma):
+        """
+        Input:
+            gt_depths: (B, N_views, img_h, img_w)
+        Output:
+            gt_depths: (B*N_views*fH*fW, D)
+        """
+        B, N, H, W = gt_depths.shape
+        # (B*N_views, fH, downsample, fW, downsample, 1)
+        gt_depths = gt_depths.view(B * N,
+                                   H // self.downsample, self.downsample,
+                                   W // self.downsample, self.downsample,
+                                   1)
+        # (B*N_views, fH, fW, 1, downsample, downsample)
+        gt_depths = gt_depths.permute(0, 1, 3, 5, 2, 4).contiguous()
+        # (B*N_views*fH*fW, downsample, downsample)
+        gt_depths = gt_depths.view(-1, self.downsample * self.downsample)
+        gt_depths_tmp = torch.where(gt_depths == 0.0,
+                                    1e5 * torch.ones_like(gt_depths),
+                                    gt_depths)
+        gt_depths = torch.min(gt_depths_tmp, dim=-1).values
+        # (B*N_views, fH, fW)
+        gt_depths = gt_depths.view(B * N, H // self.downsample, W // self.downsample)
+
+        if not self.sid:
+            # (D - (min_dist - interval_dist)) / interval_dist
+            # = (D - min_dist) / interval_dist + 1
+            gt_depths = (gt_depths - (self.grid_config['depth'][0] -
+                                      self.grid_config['depth'][2])) / \
+                        self.grid_config['depth'][2]
+        else:
+            gt_depths = torch.log(gt_depths) - torch.log(
+                torch.tensor(self.grid_config['depth'][0]).float())
+            gt_depths = gt_depths * (self.D - 1) / torch.log(
+                torch.tensor(self.grid_config['depth'][1] - 1.).float() /
+                self.grid_config['depth'][0])
+            gt_depths = gt_depths + 1.
+
+        gt_depths = torch.where((gt_depths < self.D + 1) & (gt_depths >= 0.0),
+                                gt_depths, torch.zeros_like(gt_depths))     # (B*N_views, fH, fW)
+
+        valid_mask = gt_depths > 0.0
+
+        eps = 1e-8
+        mu = gt_depths - 0.0  # (B*N_views, fH, fW)
+        push_m = 0.0
+        d_int = float(self.grid_config['depth'][2])  # bin size in meters (e.g., 0.5)
+        push_bins = push_m / (d_int + eps)
+
+        mu = mu + push_bins
+
+        # Bin coordinates [0..D-1]
+        bins = torch.arange(self.D, device=gt_depths.device, dtype=gt_depths.dtype).view(1, 1, 1, self.D)
+
+        # Unnormalized Gaussian: exp(-0.5 * ((k - mu)/sigma)^2)
+        dist = torch.exp(-0.5 * ((bins - mu.unsqueeze(-1)) / (sigma + eps)) ** 2)  # (B*N_views, fH, fW, D)
+
+        # Normalize each pixel's distribution
+        dist = dist / (dist.sum(dim=-1, keepdim=True) + eps)  # (B*N_views, fH, fW, D)
+
+        # Cut off and only supervise part of the depth distribution
+        gt_depths = dist.view(-1, self.D).float()
+        return gt_depths
+        ###########################
 
 
 @NECKS.register_module()

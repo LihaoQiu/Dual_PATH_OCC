@@ -351,7 +351,6 @@ class DualResNet_23_occ(nn.Module):
 def DualResNet_imagenet(pretrained=False):
     model = DualResNet_23_occ(layers=[2, 2, 2, 2], planes=128, spp_planes=128, head_planes=256, augment=False)
     # if pretrained:
-    #     checkpoint = torch.load('/home/user1/hyd/HRNet/' + "DDRNet23_imagenet.pth", map_location='cpu') 
     #     '''      
     #     new_state_dict = OrderedDict()
     #     for k, v in checkpoint['state_dict'].items():

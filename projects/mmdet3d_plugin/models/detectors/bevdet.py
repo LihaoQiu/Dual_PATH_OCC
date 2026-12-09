@@ -11,12 +11,13 @@ from mmdet3d.models import builder
 @DETECTORS.register_module()
 class BEVDet(CenterPoint):
     def __init__(self, img_backbone, img_neck, img_view_transformer, img_bev_encoder_backbone, img_bev_encoder_neck,
-                 pts_bbox_head=None, **kwargs):
+                pts_bbox_head=None, c2h=True, **kwargs):
         super(BEVDet, self).__init__(img_backbone=img_backbone, img_neck=img_neck, pts_bbox_head=pts_bbox_head,
                                      **kwargs)
         self.img_view_transformer = builder.build_neck(img_view_transformer)
         self.img_bev_encoder_backbone = builder.build_backbone(img_bev_encoder_backbone)
         self.img_bev_encoder_neck = builder.build_neck(img_bev_encoder_neck)
+        self.c2h = c2h
 
     def image_encoder(self, img, stereo=False):
         """
@@ -94,12 +95,18 @@ class BEVDet(CenterPoint):
         """
         img_inputs = self.prepare_inputs(img_inputs)
         x, _ = self.image_encoder(img_inputs[0])    # x: (B, N, C, fH, fW)
-        x, depth = self.img_view_transformer([x] + img_inputs[1:7])
+        x, depth, x_ = self.img_view_transformer([x] + img_inputs[1:7])
         # x: (B, C, Dy, Dx)
         # depth: (B*N, D, fH, fW)
+        # x_: (B, C, H, W, Z)
         
-        x = self.bev_encoder(x)
-        return [x], depth
+        # 如果是c2h用x
+        if self.c2h:
+            x = self.bev_encoder(x)
+        else:
+            x = self.bev_encoder(x_)
+
+        return [x], depth, [x_]
 
     def extract_feat(self, points, img_inputs, img_metas, **kwargs):
         """Extract features from images and points."""
@@ -158,7 +165,7 @@ class BEVDet(CenterPoint):
         Returns:
             dict: Losses of different branches.
         """
-        img_feats, pts_feats, _ = self.extract_feat(
+        img_feats, pts_feats, _, _ = self.extract_feat(
             points, img_inputs=img_inputs, img_metas=img_metas, **kwargs)
         losses = dict()
         losses_pts = self.forward_pts_train(img_feats, gt_bboxes_3d,

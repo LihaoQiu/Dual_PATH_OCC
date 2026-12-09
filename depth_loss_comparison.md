@@ -1,1 +1,0 @@
-# BevDepthOcc without depth loss

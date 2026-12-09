@@ -1,0 +1,24 @@
+{
+  "validation_index": "bevdetv2-nuscenes_infos_val_full.pkl",
+  "validation_index_sha256": "062d149c720e70508152b227159a95fedec838621c6d21785edb87580f9df17b",
+  "validation_frames": 6019,
+  "scenes": 150,
+  "DualPathOcc": {
+    "checkpoint": "37.37.pth",
+    "source": "Historical H200-trained DualPathOcc checkpoint, replayed under Slurm",
+    "checkpoint_sha256_checked_at_replay": "438caefa24a4f1d8816c48e2beb783215a71a90512b674ef0e659af758344ec3",
+    "resolved_config_sha256": "48b122131aaca41971e842e0bbaa062009d8a9928089a91b037de4f09f15ef8b",
+    "prediction_manifest_sha256": "15c6184758d732735e80a9e8551ab178fb0f3954a159a94081ca7d44f743a455",
+    "archived_results_sha256": "29c9b50a54e7d507b1062fd069707f4b757334847354a3f8889544aeb617ec5e",
+    "strict_loaded_state_tensors": 1072,
+    "slurm_job_id": 2344,
+    "precision": "FP32, autocast disabled, TF32 disabled",
+    "inference_batch_size": 1
+  },
+  "FlashOcc": {
+    "checkpoint_named_in_generation_log": "flashocc-r50-256x704.pth",
+    "archived_checkpoint_sha256": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "archived_results_sha256": "b9ee7f01003cdfae448b41c1e37779d7c349e8af04ff0ddb4dd21b52f2bcf8b3",
+    "source": "R50 reference inference predictions scored with the same distance evaluator"
+  }
+}

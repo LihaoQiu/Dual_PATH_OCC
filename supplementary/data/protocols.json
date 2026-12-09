@@ -1,0 +1,151 @@
+{
+  "evaluation": {
+    "training_frames": 28130,
+    "validation_frames": 6019,
+    "training_index": "bevdetv2-nuscenes_infos_train_full.pkl",
+    "validation_index": "bevdetv2-nuscenes_infos_val_full.pkl",
+    "splits_sha256": {
+      "train": "4c8f50ec8680dcb0e3a33ef1e8bd05092622640b60ae8ab683b9b98816810eea",
+      "val": "062d149c720e70508152b227159a95fedec838621c6d21785edb87580f9df17b"
+    },
+    "mask": "camera-visible",
+    "scored_class_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "non_scored_free_class_id": 17
+  },
+  "initialization_checkpoints_sha256": {
+    "bevdet-r50-4d-depth-cbgs.pth": "3c7933585e5aa6ea6868439464f7a47551c1059067f6bc9e4143f9707a778769",
+    "resnet50-0676ba61.pth": "0676ba61b6795bbe1773cffd859882e5e297624d384b6993f7c9e683e722fb8a"
+  },
+  "common_code_sha256": {
+    "round2_ece_four_gpu.py": "6be5d4f1257672bd0935c7c65b1d6a4159b46bdca9ee11617d0a479a251fd6c5",
+    "round2_ece_capacity.py": "6354457ccafd7b3d6afbb0113bc659d6ecc6cada1d173a0cf4ba3b962850a623"
+  },
+  "frozen_model_runtime_sha256": "705311d97a9068d5230c428a411a7bd87081fa2fa3e1923e0cad84c491551519",
+  "training": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "epochs": 24,
+    "gpus": 4,
+    "gpu_model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "samples_per_gpu": 4,
+    "gradient_accumulation_steps": 2,
+    "effective_batch_size": 32,
+    "precision": "FP32",
+    "optimizer": "AdamW",
+    "base_learning_rate": 0.0001,
+    "weight_decay": 0.01,
+    "linear_warmup_updates": 200,
+    "warmup_ratio": 0.001,
+    "gradient_clip_l2_norm": 5,
+    "epoch_order_seed": "1009 * seed + zero_based_epoch",
+    "batch_normalization": "per rank",
+    "ema": {
+      "rank": 0,
+      "nominal_decay": 0.999,
+      "initial_counter_offset": 10560,
+      "final_counter": 31680
+    },
+    "loss_reduction": "rank-local four-sample mask normalization, then mean over ranks and accumulation"
+  },
+  "software": {
+    "Python": "3.11.17",
+    "CUDA": "13.0",
+    "mmcv-full": "1.5.3",
+    "mmdet": "2.25.1",
+    "mmdet3d": "1.0.0rc4",
+    "mmsegmentation": "0.25.0",
+    "numpy": "1.26.4",
+    "nvidia-cudnn-cu13": "9.13.0.50",
+    "torch": "2.9.1+cu130",
+    "torchvision": "0.24.1+cu130"
+  },
+  "arms": {
+    "dual_spatial_ramp": {
+      "registered_parameters": 370854961,
+      "resolved_config_sha256": "7737856bff30bcdc7bb09c1f44d082d155d8873eb06dad5f9766a0cf29ccc463",
+      "objective": "ramp"
+    },
+    "single_se_ramp": {
+      "registered_parameters": 370024161,
+      "resolved_config_sha256": "99a85a04058f8aca64b6851a6d92bc6deb58a78e6946a271c6c1d888c6f8bb83",
+      "objective": "ramp"
+    },
+    "dual_se_ce": {
+      "registered_parameters": 367247153,
+      "resolved_config_sha256": "f2a6d2e9ba579c1b89458bd07528474850ea7002545be702eb58afa9603cf43e",
+      "objective": "ce"
+    },
+    "dual_spatial_ce": {
+      "registered_parameters": 370854961,
+      "resolved_config_sha256": "48415220da5cc4a55aff4d3106d125e78eac6a875c54c905332cb1407ed385ee",
+      "objective": "ce"
+    },
+    "dual_spatial_normalized": {
+      "registered_parameters": 370854961,
+      "resolved_config_sha256": "5e87e691332b46ba7a64d204d77cd00b06a55e2b5e78b52f80408462c79b15d2",
+      "objective": "normalized_ramp"
+    },
+    "dual_spatial_uniform": {
+      "registered_parameters": 370854961,
+      "resolved_config_sha256": "6a554ca397fbb8c8b5733ed16a8733231f0043702867bfaa0d55504e18b59c56",
+      "objective": "uniform_scaled_ce"
+    },
+    "single_spatial_ramp": {
+      "registered_parameters": 368401873,
+      "resolved_config_sha256": "55656cd6d106774a34dc2852135ed17aa7f194ef421e2a107a45bad687f82e1c",
+      "objective": "ramp"
+    }
+  },
+  "matched_encoder": {
+    "dual_se_blocks_executed": 24,
+    "single_se_blocks_executed": 16,
+    "single_bev_base_channels": 744,
+    "encoder_output_channels_height_width": [
+      512,
+      200,
+      200
+    ],
+    "implementation_sha256": {
+      "train.py": "855f59ea11741bdff3d6bacc9a9639e8e78c7dd9d5fbc37cb90429705eb3fb6f",
+      "high_resolution_path.py": "7380fb330e876b626b53014c061e3af88ebf34f9f3fdbf3c7290fce0e302a53c",
+      "preflight.py": "99f025c4b512cd274bce2610fd4fa8320d15bda983afdfce9a816e284bfa5117",
+      "train.sbatch": "5dce865b0fdc4a4fa7f4af2d7ebf3b8b64434413b6a56963f2c2e49b333f7b53"
+    },
+    "reference_submission_config_sha256": "ebfcfac3d4a8d1d19b1fd71921e1283a3b42b91aa621ac5781f3540fb64613e3",
+    "flashocc_type_bev_backbone": "CustomResNet",
+    "flashocc_type_bev_neck": "FPN_LSS",
+    "flashocc_type_base_channels": 608,
+    "flashocc_type_stage_channels": [
+      608,
+      1216,
+      2432
+    ],
+    "flashocc_type_stage_blocks": [
+      2,
+      2,
+      2
+    ],
+    "flashocc_type_bev_se": false
+  }
+}

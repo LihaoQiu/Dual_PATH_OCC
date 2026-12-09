@@ -8,6 +8,28 @@ from mmdet3d.models import builder
 from .bevdepth4d import BEVDepth4D
 from mmdet.models.backbones.resnet import ResNet
 
+import torch.nn as nn
+
+class DoubleConv(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(in_ch, out_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_ch, out_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+        )
+    def forward(self, x): return self.block(x)
+
+class Down(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.pool = nn.MaxPool2d(2)
+        self.conv = DoubleConv(in_ch, out_ch)
+    def forward(self, x): return self.conv(self.pool(x))
+
 
 @DETECTORS.register_module()
 class BEVStereo4D(BEVDepth4D):
@@ -16,6 +38,33 @@ class BEVStereo4D(BEVDepth4D):
         self.extra_ref_frames = 1
         self.temporal_frame = self.num_frame
         self.num_frame += self.extra_ref_frames
+
+        self.proj0 = nn.Conv2d(256, 256, 1, bias=False)
+        self.proj1 = nn.Conv2d(512, 256, 1, bias=False)
+        self.proj2 = nn.Conv2d(1024, 256, 1, bias=False)
+
+        # encoder
+        self.enc1 = DoubleConv(256, 256)
+        self.enc2 = DoubleConv(256, 256)
+        self.enc3 = DoubleConv(256, 256)
+
+        self.pool = nn.MaxPool2d(2)
+
+        self.down1 = Down(1024, 512)
+        self.down2 = Down(1024, 256)
+
+        self.out_conv = nn.Conv2d(256, 256, 1)
+
+    def Multiscale_lss_fuse(self, mlvl_feat):
+        x0 = mlvl_feat[0]
+        x1 = self.enc1(x0)
+        x2 = self.pool(x1)
+        x2 = self.enc2(x2)
+        x3 = self.pool(x2)
+        x3 = self.enc3(x3)
+        out = self.out_conv(x3)
+
+        return out
 
     def extract_stereo_ref_feat(self, x):
         """
@@ -94,9 +143,12 @@ class BEVStereo4D(BEVDepth4D):
                      )
         # bev_feat: (B, C * Dz(=1), Dy, Dx)
         # depth: (B * N, D, fH, fW)
-        bev_feat, depth = self.img_view_transformer(
+        bev_feat, depth, _ = self.img_view_transformer(
             [x, sensor2keyego, ego2global, intrin, post_rot, post_tran, bda,
              mlp_input], metas)
+        # TODO add the spatial enhancer here
+        bev_feat = self.Multiscale_lss_fuse(bev_feat)
+
         if self.pre_process:
             bev_feat = self.pre_process_net(bev_feat)[0]    # (B, C, Dy, Dx)
         return bev_feat, depth, stereo_feat
@@ -273,15 +325,3 @@ class BEVStereo4D(BEVDepth4D):
         bev_feat = torch.cat(bev_feat_list, dim=1)
         x = self.bev_encoder(bev_feat)
         return [x], depth_key_frame
-
-
-
-
-
-
-
-
-
-
-
-

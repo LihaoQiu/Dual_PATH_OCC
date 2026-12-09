@@ -1,17 +1,55 @@
 # Copyright (c) Phigent Robotics. All rights reserved.
 import torch
 import torch.nn.functional as F
+import torch.nn as nn
 from mmcv.runner import force_fp32
 
 from mmdet3d.models import DETECTORS
 from .bevdet import BEVDet
 from mmdet3d.models import builder
+import os
+import scipy.io as sio
+import numpy as np
 
+class DoubleConv(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(in_ch, out_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_ch, out_ch, 3, padding=1, bias=False),
+            nn.BatchNorm2d(out_ch),
+            nn.ReLU(inplace=True),
+        )
+    def forward(self, x): return self.block(x)
+
+class Down(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.pool = nn.MaxPool2d(2)
+        self.conv = DoubleConv(in_ch, out_ch)
+    def forward(self, x): return self.conv(self.pool(x))
+
+class Up(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.up = nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False)
+        # after upsample, we concat skip → channels = in_ch + skip_ch; we’ll pass expected total to DoubleConv
+        self.conv = DoubleConv(in_ch, out_ch)
+
+    def forward(self, x, skip):
+        x = self.up(x)
+        # pad if needed (should already match here)
+        if x.shape[-2:] != skip.shape[-2:]:
+            x = F.interpolate(x, size=skip.shape[-2:], mode='bilinear', align_corners=False)
+        x = torch.cat([skip, x], dim=1)
+        return self.conv(x)
 
 @DETECTORS.register_module()
 class BEVDepth(BEVDet):
-    def __init__(self, img_backbone, img_neck, img_view_transformer, img_bev_encoder_backbone, img_bev_encoder_neck,
-                 pts_bbox_head=None, **kwargs):
+    def __init__(self, img_backbone, img_neck, img_view_transformer, img_view_transformer_grid_sample, img_bev_encoder_backbone, img_bev_encoder_neck,
+                 pts_bbox_head=None, c2h=True, **kwargs):
         super(BEVDepth, self).__init__(img_backbone=img_backbone,
                                        img_neck=img_neck,
                                        img_view_transformer=img_view_transformer,
@@ -19,6 +57,35 @@ class BEVDepth(BEVDet):
                                        img_bev_encoder_neck=img_bev_encoder_neck,
                                        pts_bbox_head=pts_bbox_head
                                        )
+        if img_view_transformer_grid_sample is not None:
+            self.img_view_transformer_grid_sample = builder.build_neck(img_view_transformer_grid_sample)
+        else:
+            self.img_view_transformer_grid_sample = None # Or some other default value
+        self.c2h = c2h
+
+
+        ########################### lss feat fuse
+        # self.lss_level = kwargs['lss_level']
+        self.grid_config = kwargs['grid_config']
+        self.z_bev = kwargs['z_bev']
+
+        # encoder
+        self.enc1 = DoubleConv(256, 256)
+        self.enc2 = DoubleConv(256, 256)
+        self.enc3 = DoubleConv(256, 256)
+
+        self.pool = nn.MaxPool2d(2)
+
+        self.down1 = Down(512, 256)
+        self.down2 = Down(512, 256)
+        self.bottleneck = DoubleConv(512, 256)
+        self.out = nn.Conv2d(256, 256, 1)
+        self.out_conv = nn.Conv2d(256, 256, 1)
+
+        ###########################
+        self.print_feat = False
+
+
 
     def image_encoder(self, img, stereo=False):
         """
@@ -61,9 +128,9 @@ class BEVDepth(BEVDet):
 
     def prepare_inputs(self, inputs):
         # split the inputs into each frame
-        assert len(inputs) == 7
+        # assert len(inputs) == 8
         B, N, C, H, W = inputs[0].shape
-        imgs, sensor2egos, ego2globals, intrins, post_rots, post_trans, bda = \
+        imgs, sensor2egos, ego2globals, intrins, post_rots, post_trans, bda, imgs_ori = \
             inputs
 
         sensor2egos = sensor2egos.view(B, N, 4, 4)
@@ -77,9 +144,21 @@ class BEVDepth(BEVDet):
         sensor2keyegos = sensor2keyegos.float()
 
         return [imgs, sensor2keyegos, ego2globals, intrins,
-                post_rots, post_trans, bda]
+                post_rots, post_trans, bda, imgs_ori]
 
-    def extract_img_feat(self, img_inputs, img_metas, **kwargs):
+    def Multiscale_lss_fuse(self, mlvl_feat):
+        x0 = mlvl_feat[0]
+        x1 = self.enc1(x0)
+        x2 = self.pool(x1)
+        x2 = self.enc2(x2)
+        x3 = self.pool(x2)
+        x3 = self.enc3(x3)
+        out = self.out_conv(x3)
+
+        return out
+
+
+    def extract_img_feat(self, img_inputs, img_metas, sigma, **kwargs):
         """ Extract features of images.
         img_inputs:
             imgs:  (B, N_views, 3, H, W)
@@ -93,19 +172,70 @@ class BEVDepth(BEVDet):
             x: [(B, C', H', W'), ]
             depth: (B*N, D, fH, fW)
         """
-        imgs, sensor2keyegos, ego2globals, intrins, post_rots, post_trans, bda = self.prepare_inputs(img_inputs)
+        imgs, sensor2keyegos, ego2globals, intrins, post_rots, post_trans, bda, imgs_ori = self.prepare_inputs(img_inputs)
         x, _ = self.image_encoder(imgs)    # x: (B, N, C, fH, fW)
         mlp_input = self.img_view_transformer.get_mlp_input(
             sensor2keyegos, ego2globals, intrins, post_rots, post_trans, bda)  # (B, N_views, 27)
 
-        x, depth = self.img_view_transformer([x, sensor2keyegos, ego2globals, intrins, post_rots,
-                                              post_trans, bda, mlp_input])
+        bev_depth_feature = []
+        gt_bev_depth_feature = []
+        # if self.training:
+        #     crop_mask_info = kwargs['crop_mask']
+        #     gt_depth = kwargs['gt_depth']
+
+        #     # get_mapping_dict basically generates the correspondance between each grid in BEV space to the uv on the image
+        #     mapping_dict = self.img_view_transformer_grid_sample.get_mapping_dict(img_inputs, crop_mask_info)
+
+        #     if self.img_view_transformer_grid_sample is not None:
+        #         bev_depth_feature, gt_bev_depth_feature = self.img_view_transformer_grid_sample([x, sensor2keyegos, ego2globals, intrins, post_rots,
+        #                                         post_trans, bda, imgs_ori, mapping_dict, mlp_input, gt_depth], img_metas)
+
+
+        gt_depth = []
+        filename = []
+        if not self.training:
+            filename = kwargs['filename'][0][0]['img_paths']
+        # if not self.training:
+        #     gt_depth = kwargs['gt_depth']
+        x, depth, x_ = self.img_view_transformer([x, sensor2keyegos, ego2globals, intrins, post_rots,
+                                            post_trans, bda, mlp_input, gt_depth, filename])
         # x: (B, C, Dy, Dx)
         # depth: (B*N, D, fH, fW)
-        x = self.bev_encoder(x)
-        return [x], depth
 
-    def extract_feat(self, points, img_inputs, img_metas, **kwargs):
+        # if not self.training and self.print_feat:
+        #     save_filename = os.path.basename(filename)
+        #     # 去掉扩展名
+        #     stem, _ = os.path.splitext(save_filename)
+        #     parts = stem.split("__")
+        #     result = "__".join(parts[-2:])
+
+        #     lss_feat = x[0].detach().cpu().numpy()
+        #     save_path = os.path.join(self.save_bin_dir, f"{result}.mat")
+        #     sio.savemat(save_path, {"lss_feat": lss_feat})  # key = "depth"
+        #     print(f"Saved {save_path}, shape={lss_feat.shape}")
+
+        # Add U-net here
+        x = self.Multiscale_lss_fuse(x)
+        if self.c2h:
+            x = self.bev_encoder(x)
+        else:
+            x = self.bev_encoder(x_)
+
+        # if not self.training and self.print_feat:
+        #     save_filename = os.path.basename(filename)
+        #     # 去掉扩展名
+        #     stem, _ = os.path.splitext(save_filename)
+        #     parts = stem.split("__")
+        #     result = "__".join(parts[-2:])
+
+        #     bevencoder_feat = x[0].detach().cpu().numpy()
+        #     save_path = os.path.join(self.save_bevencoder_dir, f"{result}.mat")
+        #     sio.savemat(save_path, {"lss_feat": bevencoder_feat})  # key = "depth"
+        #     print(f"Saved {save_path}, shape={bevencoder_feat.shape}")
+
+        return [x], depth, [x_], [bev_depth_feature, gt_bev_depth_feature]
+
+    def extract_feat(self, points, img_inputs, img_metas, sigma=None, **kwargs):
         """Extract features from images and points."""
         """
         points (list[torch.Tensor], optional): Points of each sample.
@@ -119,9 +249,9 @@ class BEVDepth(BEVDet):
                 post_trans:  (B, N_views, 3)
                 bda_rot:  (B, 3, 3)
         """
-        img_feats, depth = self.extract_img_feat(img_inputs, img_metas, **kwargs)
+        img_feats, depth, lss_feats, bev_depth_feature = self.extract_img_feat(img_inputs, img_metas, sigma, **kwargs)
         pts_feats = None
-        return img_feats, pts_feats, depth
+        return img_feats, pts_feats, depth, lss_feats, bev_depth_feature
 
     def forward_train(self,
                       points=None,

@@ -1,5 +1,7 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+import argparse
 import pickle
+from pathlib import Path
 
 import numpy as np
 from nuscenes import NuScenes
@@ -99,58 +101,43 @@ def nuscenes_data_prep(root_path, info_prefix, version, max_sweeps=10):
         root_path, info_prefix, version=version, max_sweeps=max_sweeps)
 
 
-def add_ann_adj_info(extra_tag):
-    nuscenes_version = 'v1.0-trainval'
-    # dataroot = './data/nuscenes/'
-    dataroot = '/defaultShare/SHFP12/dataset/nuscenes/'
-    nuscenes = NuScenes(nuscenes_version, dataroot)
-    for set in ['train', 'val']:
-        dataset = pickle.load(
-            open('%s/%s_infos_%s.pkl' % (dataroot, extra_tag, set), 'rb'))
-        for id in range(len(dataset['infos'])):
-            if id % 10 == 0:
-                print('%d/%d' % (id, len(dataset['infos'])))
-            info = dataset['infos'][id]
-            # get sweep adjacent frame info
+def add_ann_adj_info(dataroot, info_prefix, nuscenes_version):
+    nuscenes = NuScenes(nuscenes_version, str(dataroot))
+    for split in ('train', 'val'):
+        source = dataroot / f'{info_prefix}_infos_{split}.pkl'
+        output = dataroot / f'{info_prefix}_infos_{split}_full.pkl'
+        with source.open('rb') as stream:
+            dataset = pickle.load(stream)
+        for info in dataset['infos']:
             sample = nuscenes.get('sample', info['token'])
-            ann_infos = list()
-            for ann in sample['anns']:
-                ann_info = nuscenes.get('sample_annotation', ann)
-                velocity = nuscenes.box_velocity(ann_info['token'])
-                if np.any(np.isnan(velocity)):
-                    velocity = np.zeros(3)
-                ann_info['velocity'] = velocity
-                ann_infos.append(ann_info)
-            dataset['infos'][id]['ann_infos'] = ann_infos
-            dataset['infos'][id]['ann_infos'] = get_gt(dataset['infos'][id])
-            dataset['infos'][id]['scene_token'] = sample['scene_token']
+            annotations = []
+            for token in sample['anns']:
+                annotation = dict(nuscenes.get('sample_annotation', token))
+                velocity = nuscenes.box_velocity(token)
+                annotation['velocity'] = np.zeros(3) if np.any(np.isnan(velocity)) else velocity
+                annotations.append(annotation)
+            info['ann_infos'] = annotations
+            info['ann_infos'] = get_gt(info)
+            info['scene_token'] = sample['scene_token']
+            info['scene_name'] = nuscenes.get('scene', sample['scene_token'])['name']
+            occ_path = dataroot / 'gts' / info['scene_name'] / info['token']
+            if not (occ_path / 'labels.npz').is_file():
+                raise FileNotFoundError(occ_path / 'labels.npz')
+            info['occ_path'] = str(occ_path)
+        with output.open('wb') as stream:
+            pickle.dump(dataset, stream, protocol=pickle.HIGHEST_PROTOCOL)
+        print(f'Wrote {len(dataset["infos"])} {split} entries to {output}')
 
-            scene = nuscenes.get('scene', sample['scene_token'])
-            dataset['infos'][id]['scene_name'] = scene['name']
-            dataset['infos'][id]['occ_path'] = \
-                '/defaultShare/SHFP12/dataset/nuscenes/gts/%s/%s'%(scene['name'], info['token'])
-        with open('/defaultShare/SHFP12/dataset/nuscenes/%s_infos_%s.pkl' % (extra_tag, set),
-                  'wb') as fid:
-        #     dataset['infos'][id]['occ_path'] = \
-        #         './data/nuscenes/gts/%s/%s'%(scene['name'], info['token'])
-        # with open('%s/%s_infos_%s.pkl' % (dataroot, extra_tag, set),
-        #           'wb') as fid:
-            pickle.dump(dataset, fid)
+
+def main():
+    parser = argparse.ArgumentParser(description='Build single-frame Occ3D-nuScenes indices.')
+    parser.add_argument('--root-path', type=Path, default=Path('data/nuscenes'))
+    parser.add_argument('--info-prefix', default='bevdetv2-nuscenes')
+    args = parser.parse_args()
+    version = 'v1.0-trainval'
+    nuscenes_data_prep(str(args.root_path), args.info_prefix, version, max_sweeps=0)
+    add_ann_adj_info(args.root_path, args.info_prefix, version)
 
 
 if __name__ == '__main__':
-    dataset = 'nuscenes'
-    version = 'v1.0'
-    train_version = f'{version}-trainval'
-    # root_path = 'data/nuscenes'
-    # extra_tag = 'bevdetv2-nuscenes'
-    root_path = '/defaultShare/SHFP12/dataset/nuscenes/'
-    extra_tag = 'bevdetv2-nuscenes-cj'
-    # nuscenes_data_prep(
-    #     root_path=root_path,
-    #     info_prefix=extra_tag,
-    #     version=train_version,
-    #     max_sweeps=0)
-
-    print('add_ann_infos')
-    add_ann_adj_info(extra_tag)
+    main()

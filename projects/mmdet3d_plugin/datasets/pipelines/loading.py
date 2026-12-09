@@ -15,6 +15,10 @@ from torchvision.transforms.functional import rotate
 import math
 import cv2
 
+from mmcv.image.photometric import imnormalize
+import pandas as pd
+import torch.nn.functional as F
+from mmcv.parallel import DataContainer as DC
 
 def mmlabNormalize(img):
     from mmcv.image.photometric import imnormalize
@@ -62,17 +66,17 @@ class PrepareImageInputs(object):
             flip:
             scale:
         Returns:
-            resize: resize比例float.
+            resize:
             resize_dims: (resize_W, resize_H)
             crop: (crop_w, crop_h, crop_w + fW, crop_h + fH)
             flip: 0 / 1
-            rotate: 随机旋转角度float
+            rotate:
         """
         fH, fW = self.data_config['input_size']
         if self.is_train:
             resize = float(fW) / float(W)
-            resize += np.random.uniform(*self.data_config['resize'])    # resize的比例, 位于[fW/W − 0.06, fW/W + 0.11]之间.
-            resize_dims = (int(W * resize), int(H * resize))            # resize后的size
+            resize += np.random.uniform(*self.data_config['resize'])
+            resize_dims = (int(W * resize), int(H * resize))
             newW, newH = resize_dims
             crop_h = int((1 - np.random.uniform(*self.data_config['crop_h'])) *
                          newH) - fH     # s * H - H_in
@@ -117,21 +121,20 @@ class PrepareImageInputs(object):
             img: PIL.Image
             post_rot: torch.eye(2)
             post_tran: torch.eye(2)
-            resize: float, resize的比例.
-            resize_dims: Tuple(W, H), resize后的图像尺寸
+            resize: float,
+            resize_dims: Tuple(W, H),
             crop: (crop_w, crop_h, crop_w + fW, crop_h + fH)
             flip: bool
-            rotate: float 旋转角度
+            rotate:
         Returns:
             img: PIL.Image
             post_rot: Tensor (2, 2)
             post_tran: Tensor (2, )
         """
         # adjust image
-        img = self.img_transform_core(img, resize_dims, crop, flip, rotate)
+        img_aug = self.img_transform_core(img, resize_dims, crop, flip, rotate)
 
         # post-homography transformation
-        # 将上述变换以矩阵表示.
         post_rot *= resize
         post_tran -= torch.Tensor(crop[:2])
         if flip:
@@ -145,18 +148,18 @@ class PrepareImageInputs(object):
         post_rot = A.matmul(post_rot)
         post_tran = A.matmul(post_tran) + b
 
-        return img, post_rot, post_tran
+        return img_aug, post_rot, post_tran
 
     def get_sensor_transforms(self, info, cam_name):
         """
         Args:
             info:
-            cam_name: 当前要读取的CAM.
+            cam_name:
         Returns:
             sensor2ego: (4, 4)
             ego2global: (4, 4)
         """
-        w, x, y, z = info['cams'][cam_name]['sensor2ego_rotation']      # 四元数格式
+        w, x, y, z = info['cams'][cam_name]['sensor2ego_rotation']
         # sensor to ego
         sensor2ego_rot = torch.Tensor(
             Quaternion(w, x, y, z).rotation_matrix)     # (3, 3)
@@ -168,7 +171,7 @@ class PrepareImageInputs(object):
         sensor2ego[:3, -1] = sensor2ego_tran
 
         # ego to global
-        w, x, y, z = info['cams'][cam_name]['ego2global_rotation']      # 四元数格式
+        w, x, y, z = info['cams'][cam_name]['ego2global_rotation']
         ego2global_rot = torch.Tensor(
             Quaternion(w, x, y, z).rotation_matrix)     # (3, 3)
         ego2global_tran = torch.Tensor(
@@ -195,6 +198,7 @@ class PrepareImageInputs(object):
             post_trans:  (N_views, 3)
         """
         imgs = []
+        imgs_aug = []
         sensor2egos = []
         ego2globals = []
         intrins = []
@@ -203,45 +207,55 @@ class PrepareImageInputs(object):
         cam_names = self.choose_cams()
         results['cam_names'] = cam_names
         canvas = []
+        crops = []
+        resizes = []
+        resize_dims = []
+        flips = []
+        rotates = []
+        front_cam_filename = []
 
+        front_cam_filename = results['curr']['cams'][cam_names[1]]['data_path']
         for cam_name in cam_names:
             cam_data = results['curr']['cams'][cam_name]
             filename = cam_data['data_path']
             img = Image.open(filename)
 
-            # 初始化图像增广的旋转和平移矩阵
             post_rot = torch.eye(2)
             post_tran = torch.zeros(2)
-            # 当前相机内参
             intrin = torch.Tensor(cam_data['cam_intrinsic'])
-
-            # 获取当前相机的sensor2ego(4x4), ego2global(4x4)矩阵.
             sensor2ego, ego2global = \
                 self.get_sensor_transforms(results['curr'], cam_name)
 
             # image view augmentation (resize, crop, horizontal flip, rotate)
             img_augs = self.sample_augmentation(
                 H=img.height, W=img.width, flip=flip, scale=scale)
-            resize, resize_dims, crop, flip, rotate = img_augs
+            resize, resize_dim, crop, flip, rotate = img_augs
 
             # img: PIL.Image;  post_rot: Tensor (2, 2);  post_tran: Tensor (2, )
-            img, post_rot2, post_tran2 = \
+            img_aug, post_rot2, post_tran2 = \
                 self.img_transform(img, post_rot,
                                    post_tran,
                                    resize=resize,
-                                   resize_dims=resize_dims,
+                                   resize_dims=resize_dim,
                                    crop=crop,
                                    flip=flip,
                                    rotate=rotate)
 
             # for convenience, make augmentation matrices 3x3
-            # 以3x3矩阵表示图像的增广
             post_tran = torch.zeros(3)
             post_rot = torch.eye(3)
             post_tran[:2] = post_tran2
             post_rot[:2, :2] = post_rot2
 
-            canvas.append(np.array(img))    # 保存未归一化的图像，应该是为了做可视化.
+            canvas.append(np.array(img_aug))
+            imgs_aug.append(self.normalize_img(img_aug))
+
+            crops.append(np.array(crop))
+            resizes.append(np.array(resize))
+            resize_dims.append(np.array(resize_dim))
+            rotates.append(np.array(rotate))
+            flips.append(np.array(flip))
+
             imgs.append(self.normalize_img(img))
 
             if self.sequential:
@@ -249,48 +263,63 @@ class PrepareImageInputs(object):
                 for adj_info in results['adjacent']:
                     filename_adj = adj_info['cams'][cam_name]['data_path']
                     img_adjacent = Image.open(filename_adj)
-                    # 对选择的邻近帧图像也进行增广, 增广参数与当前帧图像相同.
                     img_adjacent = self.img_transform_core(
                         img_adjacent,
-                        resize_dims=resize_dims,
+                        resize_dims=resize_dim,
                         crop=crop,
                         flip=flip,
                         rotate=rotate)
-                    imgs.append(self.normalize_img(img_adjacent))
+                    imgs_aug.append(self.normalize_img(img_adjacent))
 
-            intrins.append(intrin)      # 相机内参 (3, 3)
-            sensor2egos.append(sensor2ego)      # camera2ego变换 (4, 4)
-            ego2globals.append(ego2global)      # ego2global变换 (4, 4)
-            post_rots.append(post_rot)          # 图像增广旋转 (3, 3)
-            post_trans.append(post_tran)        # 图像增广平移 (3, ）
+
+            intrins.append(intrin)
+            sensor2egos.append(sensor2ego)
+            ego2globals.append(ego2global)
+            post_rots.append(post_rot)
+            post_trans.append(post_tran)
 
         if self.sequential:
             for adj_info in results['adjacent']:
-                # adjacent与current使用相同的图像增广, 相机内参也相同.
                 post_trans.extend(post_trans[:len(cam_names)])
                 post_rots.extend(post_rots[:len(cam_names)])
                 intrins.extend(intrins[:len(cam_names)])
 
                 for cam_name in cam_names:
-                    # 获得adjacent帧对应的camera2ego变换 (4, 4)和ego2global变换 (4, 4).
                     sensor2ego, ego2global = \
                         self.get_sensor_transforms(adj_info, cam_name)
                     sensor2egos.append(sensor2ego)
                     ego2globals.append(ego2global)
 
-        imgs = torch.stack(imgs)    # (N_views, 3, H, W)        # N_views = 6 * (N_history + 1)
+        imgs_aug = torch.stack(imgs_aug)    # (N_views, 3, H, W)        # N_views = 6 * (N_history + 1)
+        imgs = torch.stack(imgs)
 
         sensor2egos = torch.stack(sensor2egos)      # (N_views, 4, 4)
         ego2globals = torch.stack(ego2globals)      # (N_views, 4, 4)
         intrins = torch.stack(intrins)              # (N_views, 3, 3)
         post_rots = torch.stack(post_rots)          # (N_views, 3, 3)
         post_trans = torch.stack(post_trans)        # (N_views, 3)
+        crops = [torch.tensor(c, dtype=torch.float32) for c in crops]
+        crops = torch.stack(crops)
+        resizes = [torch.tensor(c, dtype=torch.float32) for c in resizes]
+        resizes = torch.stack(resizes)
+        resize_dims = [torch.tensor(c, dtype=torch.float32) for c in resize_dims]
+        resize_dims = torch.stack(resize_dims)
+        rotates = [torch.tensor(c, dtype=torch.float32) for c in rotates]
+        rotates = torch.stack(rotates)
+        flips = [torch.tensor(c, dtype=torch.float32) for c in flips]
+        flips = torch.stack(flips)
         results['canvas'] = canvas      # List[(H, W, 3), (H, W, 3), ...]     len = 6
 
-        return imgs, sensor2egos, ego2globals, intrins, post_rots, post_trans
+        return imgs_aug, sensor2egos, ego2globals, intrins, post_rots, post_trans, imgs, crops, resizes, resize_dims, rotates, flips, front_cam_filename
 
     def __call__(self, results):
-        results['img_inputs'] = self.get_inputs(results)
+        imgs_aug, sensor2egos, ego2globals, intrins, post_rots, post_trans, imgs, crops, resizes, resize_dims, rotates, flips, filename = self.get_inputs(results)
+        results['img_inputs'] = (imgs_aug, sensor2egos, ego2globals, intrins, post_rots, post_trans, imgs)
+        results['crop_mask'] = (crops, resizes, resize_dims, rotates, flips)
+        results['filename'] = DC(dict(
+                cam_names=results['cam_names'],
+                img_paths=filename
+            ), cpu_only=True)
         return results
 
 
@@ -337,19 +366,18 @@ class LoadAnnotationsBEVDepth(object):
         scale_mat = torch.Tensor([[scale_ratio, 0, 0], [0, scale_ratio, 0],
                                   [0, 0, scale_ratio]])
         flip_mat = torch.Tensor([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
-        if flip_dx:     # 沿着y轴翻转
+        if flip_dx:
             flip_mat = flip_mat @ torch.Tensor([[-1, 0, 0], [0, 1, 0],
                                                 [0, 0, 1]])
-        if flip_dy:     # 沿着x轴翻转
+        if flip_dy:
             flip_mat = flip_mat @ torch.Tensor([[1, 0, 0], [0, -1, 0],
                                                 [0, 0, 1]])
-        rot_mat = flip_mat @ (scale_mat @ rot_mat)    # 变换矩阵(3, 3)
+        rot_mat = flip_mat @ (scale_mat @ rot_mat)
         if gt_boxes.shape[0] > 0:
             gt_boxes[:, :3] = (
-                rot_mat @ gt_boxes[:, :3].unsqueeze(-1)).squeeze(-1)     # 变换后的3D框中心坐标
-            gt_boxes[:, 3:6] *= scale_ratio    # 变换后的3D框尺寸
-            gt_boxes[:, 6] += rotate_angle     # 旋转后的3D框的方位角
-            # 翻转也会进一步改变方位角
+                rot_mat @ gt_boxes[:, :3].unsqueeze(-1)).squeeze(-1)
+            gt_boxes[:, 3:6] *= scale_ratio
+            gt_boxes[:, 6] += rotate_angle
             if flip_dx:
                 gt_boxes[:, 6] = 2 * torch.asin(torch.tensor(1.0)) - gt_boxes[:, 6]
             if flip_dy:
@@ -365,8 +393,6 @@ class LoadAnnotationsBEVDepth(object):
 
         bda_mat = torch.zeros(4, 4)
         bda_mat[3, 3] = 1
-        # gt_boxes: (N, 9)  BEV增广变换后的3D框
-        # bda_rot: (3, 3)   BEV增广矩阵, 包括旋转、缩放和翻转.
         gt_boxes, bda_rot = self.bev_transform(gt_boxes, rotate_bda, scale_bda,
                                                flip_dx, flip_dy)
         bda_mat[:3, :3] = bda_rot
@@ -379,24 +405,14 @@ class LoadAnnotationsBEVDepth(object):
         results['gt_labels_3d'] = gt_labels
 
         imgs, sensor2egos, ego2globals, intrins = results['img_inputs'][:4]
-        post_rots, post_trans = results['img_inputs'][4:]
+        post_rots, post_trans, imgs_ori = results['img_inputs'][4:]
         results['img_inputs'] = (imgs, sensor2egos, ego2globals, intrins, post_rots,
-                                 post_trans, bda_rot)
+                                 post_trans, bda_rot, imgs_ori)
 
         results['flip_dx'] = flip_dx
         results['flip_dy'] = flip_dy
         results['rotate_bda'] = rotate_bda
         results['scale_bda'] = scale_bda
-
-        # if 'voxel_semantics' in results:
-        #     if flip_dx:
-        #         results['voxel_semantics'] = results['voxel_semantics'][::-1, ...].copy()
-        #         results['mask_lidar'] = results['mask_lidar'][::-1, ...].copy()
-        #         results['mask_camera'] = results['mask_camera'][::-1, ...].copy()
-        #     if flip_dy:
-        #         results['voxel_semantics'] = results['voxel_semantics'][:, ::-1, ...].copy()
-        #         results['mask_lidar'] = results['mask_lidar'][:, ::-1, ...].copy()
-        #         results['mask_camera'] = results['mask_camera'][:, ::-1, ...].copy()
 
         return results
 
@@ -420,12 +436,12 @@ class PointToMultiViewDepth(object):
         height, width = height // self.downsample, width // self.downsample
         depth_map = torch.zeros((height, width), dtype=torch.float32)
         coor = torch.round(points[:, :2] / self.downsample)     # (N_points, 2)  2: (u, v)
-        depth = points[:, 2]    # (N_points, )哦
+        depth = points[:, 2]
         kept1 = (coor[:, 0] >= 0) & (coor[:, 0] < width) & (
             coor[:, 1] >= 0) & (coor[:, 1] < height) & (
                 depth < self.grid_config['depth'][1]) & (
                     depth >= self.grid_config['depth'][0])
-        # 获取有效投影点.
+
         coor, depth = coor[kept1], depth[kept1]    # (N, 2), (N, )
         ranks = coor[:, 0] + coor[:, 1] * width
         sort = (ranks + depth / 100.).argsort()
@@ -440,13 +456,10 @@ class PointToMultiViewDepth(object):
     def __call__(self, results):
         points_lidar = results['points']
         imgs, sensor2egos, ego2globals, intrins = results['img_inputs'][:4]
-        post_rots, post_trans, bda = results['img_inputs'][4:]
+        post_rots, post_trans, bda, imgs_ori = results['img_inputs'][4:]
         depth_map_list = []
         for cid in range(len(results['cam_names'])):
             cam_name = results['cam_names'][cid]    # CAM_TYPE
-            # 猜测liadr和cam不是严格同步的，因此lidar_ego和cam_ego可能会不一致.
-            # 因此lidar-->cam的路径不采用:   lidar --> ego --> cam
-            # 而是： lidar --> lidar_ego --> global --> cam_ego --> cam
             lidar2lidarego = np.eye(4, dtype=np.float32)
             lidar2lidarego[:3, :3] = Quaternion(
                 results['curr']['lidar2ego_rotation']).rotation_matrix
@@ -489,7 +502,6 @@ class PointToMultiViewDepth(object):
                 [points_img[:, :2] / points_img[:, 2:3], points_img[:, 2:3]],
                 1)      # (N_points, 3):  3: (u, v, d)
 
-            # 再考虑图像增广
             points_img = points_img.matmul(
                 post_rots[cid].T) + post_trans[cid:cid + 1, :]      # (N_points, 3):  3: (u, v, d)
             depth_map = self.points2depthmap(points_img,
@@ -597,9 +609,7 @@ class BEVAug(object):
             gt_boxes[:, 3:6] *= scale_ratio
             gt_boxes[:, 6] += rotate_angle
             if flip_dx:
-                gt_boxes[:,
-                         6] = 2 * torch.asin(torch.tensor(1.0)) - gt_boxes[:,
-                                                                           6]
+                gt_boxes[:,6] = 2 * torch.asin(torch.tensor(1.0)) - gt_boxes[:,6]
             if flip_dy:
                 gt_boxes[:, 6] = -gt_boxes[:, 6]
             gt_boxes[:, 7:] = (
@@ -740,16 +750,11 @@ class GetHeightFromOccGT(object):
         height_gt = torch.zeros_like(semantics)
         height_gt[semantics != 0] = 1
         results['height_gt'] = height_gt
-        #########################################################
         cams = self.choose_cams()
         sweep_sensor2virtual_mats = list()
         sweep_reference_heights = list()
         for cam in cams:
-            # sensor2virtual_mats=list()
-            # reference_heights = list()
-            # for sweep_idx, cam_info in enumerate(results['curr']['cams'][cam]):
-            w, x, y, z = results['curr']['cams'][cam]['sensor2ego_rotation']      # 四元数格式
-            # sensor to ego
+            w, x, y, z = results['curr']['cams'][cam]['sensor2ego_rotation']
             sensor2ego_rot = torch.Tensor(
                 Quaternion(w, x, y, z).rotation_matrix)     # (3, 3)
             sensor2ego_tran = torch.Tensor(
@@ -767,8 +772,6 @@ class GetHeightFromOccGT(object):
 
             sweep_reference_heights.append(torch.tensor(self.get_reference_height(denorm)))
             
-            # sweep_sensor2virtual_mats.append(torch.stack(sensor2virtual_mats))
-            # sweep_reference_heights.append(torch.tensor(reference_heights))
         results['sweep_sensor2virtual_mats'] = torch.stack(sweep_sensor2virtual_mats)
         results['sweep_reference_heights'] = torch.stack(sweep_reference_heights)
 
@@ -793,7 +796,7 @@ class PointToMultiViewHeight(object):
         height_, width_ = height // self.downsample, width // self.downsample
         height_map = torch.zeros((height_, width_), dtype=torch.float32)
         coor = torch.round(points[:, :2] / self.downsample)     # (N_points, 2)  2: (u, v)
-        depth = points[:, 2]    # (N_points, )哦
+        depth = points[:, 2]
         height = points[:, -1]  
         kept1 = (coor[:, 0] >= 0) & (coor[:, 0] < width_) & (
             coor[:, 1] >= 0) & (coor[:, 1] < height_) & (
@@ -801,7 +804,6 @@ class PointToMultiViewHeight(object):
                     height >= self.grid_config['height'][0])& (
                 depth < self.grid_config['depth'][1]) & (
                     depth >= self.grid_config['depth'][0])
-        # 获取有效投影点.
         coor, height, depth = coor[kept1], height[kept1], depth[kept1]    # (N, 2), (N, )
         ranks = coor[:, 0] + coor[:, 1] * width_
         sort = (ranks + depth / 100.).argsort()
@@ -820,9 +822,6 @@ class PointToMultiViewHeight(object):
         height_map_list = []
         for cid in range(len(results['cam_names'])):
             cam_name = results['cam_names'][cid]    # CAM_TYPE
-            # 猜测liadr和cam不是严格同步的，因此lidar_ego和cam_ego可能会不一致.
-            # 因此lidar-->cam的路径不采用:   lidar --> ego --> cam
-            # 而是： lidar --> lidar_ego --> global --> cam_ego --> cam
             lidar2lidarego = np.eye(4, dtype=np.float32)
             lidar2lidarego[:3, :3] = Quaternion(
                 results['curr']['lidar2ego_rotation']).rotation_matrix
@@ -855,46 +854,24 @@ class PointToMultiViewHeight(object):
             cam2img = torch.from_numpy(cam2img)
             cam2img[:3, :3] = intrins[cid]
 
-            # lidar --> lidar_ego --> global --> cam_ego --> cam
             lidar2cam = torch.inverse(camego2global.matmul(cam2camego)).matmul(
                 lidarego2global.matmul(lidar2lidarego))
             lidar2img = cam2img.matmul(lidar2cam)
             points_img = points_lidar.tensor[:, :3].matmul(
                 lidar2img[:3, :3].T) + lidar2img[:3, 3].unsqueeze(0)     # (N_points, 3)  3: (ud, vd, d)
-            
-            #varify
-            # points_lidar_ego = lidar2lidarego[:3, :3].view(1, 3, 3).matmul(points_lidar.tensor[:, :3].unsqueeze(-1)) + lidar2lidarego[:3, 3].view(3, 1)
-            # points_global = lidarego2global[:3, :3].view(1, 3, 3).matmul(points_lidar_ego) + lidar2lidarego[:3, 3].view(3, 1)
-            # points_cam_ego = torch.inverse(camego2global)[:3, :3].view(1, 3, 3).matmul(points_global) + torch.inverse(camego2global)[:3, 3].view(3, 1)
-            # points_cam = torch.inverse(cam2camego)[:3, :3].view(1, 3, 3).matmul(points_cam_ego) + torch.inverse(cam2camego)[:3, 3].view(3, 1)
-            # points_img_ = cam2img[:3, :3].view(1, 3, 3).matmul(points_cam) + cam2img[:3, 3].view(3, 1)
-            ################################################################################
 
-            # lidar --> lidar_ego --> global --> camera_ego --> ego get ego height
             lidar2camego = torch.inverse(camego2global).matmul(
                 lidarego2global.matmul(lidar2lidarego))
             points_ego = points_lidar.tensor[:, :3].matmul(
                 lidar2camego[:3, :3].T) + lidar2camego[:3, 3].unsqueeze(0) 
-            #varify
-            # lidar2camego_ = torch.inverse(camego2global.matmul(cam2camego)).matmul(
-            #     lidarego2global.matmul(lidar2lidarego))
-            # points_camego_ = points_lidar.tensor[:, :3].matmul(
-            #     lidar2camego_[:3, :3].T) + lidar2camego_[:3, 3].unsqueeze(0) 
-            # points_ego_ = sensor2egos[cid][:3, :3].view(1, 3, 3).matmul(points_camego_.unsqueeze(-1)).squeeze() + \
-            #                     sensor2egos[cid][:3, 3]
 
-            
             points_img = torch.cat(
                 [points_img[:, :2] / points_img[:, 2:3], points_img[:, 2:3],points_ego[:, 2:3]],
                 1)      # (N_points, 3):  3: (u, v, h)
             
-
-            # 再考虑图像增广
             depth = points_img[:, 2].clone()
             points_img[:, :3] = points_img[:, :3].matmul(
                 post_rots[cid].T) + post_trans[cid:cid + 1, :]      # (N_points, 3):  3: (u, v, d)
-            # points_img = points_img.matmul(
-            #     post_rots[cid].T) + post_trans[cid:cid + 1, :]      # (N_points, 3):  3: (u, v, d)
             height_map = self.points2heightmap(points_img,
                                              imgs.shape[2],     # H
                                              imgs.shape[3]      # W
@@ -902,4 +879,346 @@ class PointToMultiViewHeight(object):
             height_map_list.append(height_map)
         height_map = torch.stack(height_map_list)
         results['gt_height'] = height_map
+        return results
+
+@PIPELINES.register_module()
+class LoadMltiViewFromFileBackshoot(object):
+    def __init__(
+            self,
+            cam_config=None,
+            img_norm_cfg=None,
+            pred_dict_range = None,
+            bev_feature_shape = None,
+            calib_keys = None,
+            is_train=False,
+            sequential=False,
+    ):
+        self.is_train = is_train
+        self.cam_config =  cam_config
+        self.sequential = sequential
+        self.img_norm_cfg = img_norm_cfg
+        self.calib_keys = calib_keys
+        self.mapping_dict = {}
+        self.pred_dict_range = pred_dict_range
+        self.bev_feature_shape = bev_feature_shape
+
+
+    def mmlabNormalize(self, img):
+        mean = np.array(self.img_norm_cfg['mean'], dtype=np.float32)
+        std = np.array(self.img_norm_cfg['std'], dtype=np.float32)
+        to_rgb = True
+        img = imnormalize(np.array(img), mean, std, to_rgb)
+        img = torch.tensor(img).float().permute(2, 0, 1).contiguous()
+        return img
+
+    def get_rot(self, h):
+        return torch.Tensor([
+            [np.cos(h), np.sin(h)],
+            [-np.sin(h), np.cos(h)],
+        ])
+
+    def img_transform_core(self, img, post_rot, post_tran, crop):
+        # adjust image
+        img = np.array(img).astype(np.float32)
+        img = cv2.warpAffine(img,
+                             np.concatenate([post_rot,
+                                            post_tran.reshape(2,1)],
+                                            axis=1),
+                             (crop[2]-crop[0], crop[3]-crop[1]),
+                             flags=cv2.INTER_LINEAR)
+        return img
+
+    def img_transform(self, img, post_rot, post_tran, resize, resize_dims,
+                      crop, flip, rotate):
+        """
+        Args:
+            img: PIL.Image
+            post_rot: torch.eye(2)
+            post_tran: torch.eye(2)
+            resize:
+            resize_dims: Tuple(W, H),
+            crop: (crop_w, crop_h, crop_w + fW, crop_h + fH)
+            flip: bool
+            rotate: float
+        Returns:
+            img: PIL.Image
+            post_rot: Tensor (2, 2)
+            post_tran: Tensor (2, )
+        """
+
+        # post-homography transformation
+        post_rot *= resize
+        post_tran -= torch.Tensor(crop[:2])
+        if flip:
+            A = torch.Tensor([[-1, 0], [0, 1]])
+            b = torch.Tensor([crop[2] - crop[0], 0])
+            post_rot = A.matmul(post_rot)
+            post_tran = A.matmul(post_tran) + b
+        A = self.get_rot(rotate / 180 * np.pi)
+        b = torch.Tensor([crop[2] - crop[0], crop[3] - crop[1]]) / 2
+        b = A.matmul(-b) + b
+        post_rot = A.matmul(post_rot)
+        post_tran = A.matmul(post_tran) + b
+
+        img = self.img_transform_core(img, post_rot, post_tran, crop)
+
+        return img, post_rot, post_tran
+
+    def parse_calibInfo(self, calibinfo):
+        exec = []
+        intri = []
+        distort = []
+        xi = []
+        exec_R = []
+        exec_T = []
+
+        for cam in self.cam_config['cam_order']:
+            exec_matix = np.zeros((4, 4))
+            exec_matix[:3, :3] = np.array(calibinfo[cam]['exec_R'])
+            exec_matix[:3, 3] = np.array(calibinfo[cam]['exec_T'])
+            exec_matix[3, 3] = 1
+            exec_R.append(np.array(calibinfo[cam]['exec_R']))
+            exec_T.append(np.array(calibinfo[cam]['exec_T']))
+            exec.append(exec_matix)
+            intri.append(np.array(calibinfo[cam]['intri']).astype(np.float32))
+            distort.append(np.array([calibinfo[cam]['distort']['kc2'], calibinfo[cam]['distort']['kc3'], calibinfo[cam]['distort']['kc4'], calibinfo[cam]['distort']['kc5']]).astype(np.float32))
+            xi.append(np.array(calibinfo[cam]['xi']).astype(np.float32))
+        return np.stack(exec_R), np.stack(exec_T), np.stack(exec), np.stack(intri), np.stack(distort), np.stack(xi)
+
+
+    def sample_augmentation(self, H, W, flip=None, scale=None):
+        """
+        Args:
+            H:
+            W:
+            flip:
+            scale:
+        Returns:
+            resize:
+            resize_dims: (resize_W, resize_H)
+            crop: (crop_w, crop_h, crop_w + fW, crop_h + fH)
+            flip: 0 / 1
+            rotate:
+        """
+        fH, fW = self.cam_config['input_size']
+        if self.is_train:
+            resize = float(fW) / float(W)
+            resize += np.random.uniform(*self.cam_config['resize'])
+            resize_dims = (int(W * resize), int(H * resize))
+            newW, newH = resize_dims
+            crop_h = int((1 - np.random.uniform(*self.cam_config['crop_h'])) *
+                         newH) - fH     # s * H - H_in
+            crop_w = int(np.random.uniform(0, max(0, newW - fW)))       # max(0, s * W - fW)
+            crop = (crop_w, crop_h, crop_w + fW, crop_h + fH)
+            flip = self.cam_config['flip'] and np.random.choice([0, 1])
+            rotate = np.random.uniform(*self.cam_config['rot'])
+        else:
+            resize = float(fW) / float(W)
+            if scale is not None:
+                resize += scale
+            else:
+                resize += self.cam_config.get('resize_test', 0.0)
+            resize_dims = (int(W * resize), int(H * resize))
+            newW, newH = resize_dims
+            crop_h = int((1 - np.mean(self.cam_config['crop_h'])) * newH) - fH
+            crop_w = int(max(0, newW - fW) / 2)
+            crop = (crop_w, crop_h, crop_w + fW, crop_h + fH)
+            flip = False if flip is None else flip
+            rotate = 0
+        return resize, resize_dims, crop, flip, rotate
+
+    def img_transform_core_cv2(self, img, post_rot, post_tran, crop):
+        """
+        Args:
+            img (numpy.ndarray):
+            post_rot (torch.Tensor):
+            post_tran (torch.Tensor):
+            crop (tuple):
+
+        Returns:
+            img (numpy.ndarray):
+        """
+        img = img.numpy().astype(np.float32)
+
+        M = np.concatenate([post_rot.numpy(), post_tran.numpy().reshape(2, 1)], axis=1)
+
+        img = cv2.warpAffine(img,
+                            M,
+                            (crop[2] - crop[0], crop[3] - crop[1]),
+                            flags=cv2.INTER_LINEAR)
+
+        return img
+
+    def get_map_dict(self, results):
+        '''
+        pred_dict_range: [(-10, 10), (-10, 10), (-1.0, 2.0)]
+        bev_feature_shape: (40, 40, 4)
+        image_feature_shape: (120, 160)
+        camera_param: ['camera_intrinsic', 'ego2camera_matrix', 'image_orgin_shape', 'distort_param'])
+        '''
+        imgs_aug, sensor2egos, ego2globals, intrins, post_rots, post_trans, bda, imgs_ori = results['img_inputs']
+        crops, resizes, resize_dims, rotates, flips = results['crop_mask']
+
+        image_feature_shape = (imgs_ori.shape[2] // self.cam_config['downsample'], imgs_ori.shape[3] // self.cam_config['downsample'])
+        x_range, y_range, z_range = self.pred_dict_range[0], self.pred_dict_range[1], self.pred_dict_range[2]
+        bev_feature_h, bev_feature_w, num_points_in_pillar = self.bev_feature_shape[0], self.bev_feature_shape[1], \
+                                                             self.bev_feature_shape[2]
+        image_feature_h, image_feature_w = image_feature_shape[0], image_feature_shape[1]
+        camera_intrinsic = intrins
+        ego2camera_matrix = np.linalg.inv(sensor2egos)
+
+        aug2d_rots = results['img_inputs'][6]
+        aug2d_trans = results['img_inputs'][7]
+
+        image_origin_shape = imgs_ori.shape
+
+        n_cam = camera_intrinsic.shape[0]
+        grid_size = [(self.pred_dict_range[i][1] - self.pred_dict_range[i][0]) / self.bev_feature_shape[i] for i in
+                     range(len(self.bev_feature_shape))]
+        frustum_x = np.linspace(x_range[1] - grid_size[0] / 2, x_range[0] + grid_size[0] / 2, bev_feature_h)
+        frustum_y = np.linspace(y_range[1] - grid_size[1] / 2, y_range[0] + grid_size[1] / 2, bev_feature_w)
+        # array([-1.,  0.,  1.,  2.])
+        frustum_z = np.linspace(z_range[0], z_range[1], num_points_in_pillar)
+
+        # (40, 40, 4, 1)
+        frustum_x = np.tile(frustum_x.reshape((bev_feature_h, 1, 1, 1)), (1, bev_feature_w, num_points_in_pillar, 1))
+        frustum_y = np.tile(frustum_y.reshape((1, bev_feature_w, 1, 1)), (bev_feature_h, 1, num_points_in_pillar, 1))
+        frustum_z = np.tile(frustum_z.reshape((1, 1, num_points_in_pillar, 1)), (bev_feature_h, bev_feature_w, 1, 1))
+        frustum_ones = np.ones_like(frustum_x)
+
+        frustum = np.concatenate([frustum_x, frustum_y, frustum_z, frustum_ones], axis=-1)
+        frustum = frustum[None, :].repeat(n_cam, axis=0)[..., None].reshape(n_cam, bev_feature_h, bev_feature_w, num_points_in_pillar, 1, 4)
+
+        frustum = torch.from_numpy(frustum).float()
+
+        if bda is not None:
+            bda_inv = torch.inverse(bda.view(1, 1, 1, 1, 3, 3))
+            frustum_3d = frustum[..., :3]
+            frustum_3d = bda_inv.matmul(frustum_3d.unsqueeze(-1)).squeeze(-1)
+            frustum = torch.cat([frustum_3d, frustum[..., 3:]], dim=-1)
+
+            frustum[..., :3] = frustum[..., :3] - sensor2egos[:,:3, 3].view(n_cam, 1, 1, 1, 1, 3)
+
+        ego2camera_matrix = np.transpose(ego2camera_matrix, (0, 2, 1))
+        ego2camera_matrix = np.tile(ego2camera_matrix.reshape(n_cam, 1, 1, 1, 4, 4),
+                                    (1, bev_feature_h, bev_feature_w, num_points_in_pillar, 1, 1))
+
+        frustum_reshaped = frustum.permute(0, 1, 2, 3, 5, 4)
+        points = torch.from_numpy(ego2camera_matrix.astype(np.float32))@frustum_reshaped
+
+        position_in_camera = points.reshape(n_cam, bev_feature_h, bev_feature_w, num_points_in_pillar, 4, 1).squeeze()
+
+        depth = position_in_camera[..., 2]
+
+        '''
+        Args:
+        frustum: (6, 200, 200, 4, 1, 4) (n_cam, h, w, z, 1, (x, y, z, 1))
+        bda: (3, 3)
+        bda_inv: (1, 1, 1, 1, 3, 3)
+        frustum_3d: (6, 200, 200, 4, 1, 3) (n_cam, h ,w, z, 1, (x, y, z))
+        frustum_tensor: (6, 200, 200, 4, 1, 4)
+        '''
+
+        '''
+        Args:
+        cam_points: (6, 200, 200, 4, 1, 3)
+        '''
+        cam_points = position_in_camera[..., :3]
+        uvd = torch.einsum("cij,chwzj->chwzi",
+                        intrins,
+                        cam_points)          # (n_cam,h,w,z,3)
+        duv = uvd[..., :2] / uvd[..., 2:3]                              # (n_cam,h,w,z,2)
+        d   = uvd[..., 2]                                               # (n_cam,h,w,z)
+
+        uvd_hom = torch.cat([duv, torch.ones_like(duv[..., :1])], dim=-1)  # (n_cam,h,w,z,3)
+
+        uvd_hom += post_trans.view(n_cam, 1, 1, 1, 3)
+
+        uvd_hom = torch.einsum("cij,chwzj->chwzi",
+                            post_rots,
+                            uvd_hom)  # (n_cam,h,w,z,3)
+
+
+        u = uvd_hom[..., 0]                                             # (n_cam,h,w,z)
+        v = uvd_hom[..., 1]                                             # (n_cam,h,w,z)
+        d = d                                                           # (n_cam,h,w,z)
+
+        n_cam, h, w, z = u.shape
+        ori_height = image_origin_shape[2]
+        ori_width = image_origin_shape[3]
+        ori_depth = num_points_in_pillar
+        uv = torch.stack([u, v], dim=-1)
+
+        # Initialize final valid mask (H,W,Z)
+        final_valid_mask = torch.zeros((n_cam, h, w, num_points_in_pillar), dtype=torch.bool)
+
+        for cam_idx in range(n_cam):
+            # Create two images:
+            # 1. For marking original points (with IDs)
+            # 2. For transformed visibility check
+            img_marker = Image.new("L", (ori_width, ori_height), 0)
+            pixels_marker = img_marker.load()
+
+            # Create ID mapping (u,v) -> (i,j,k)
+            id_map = {}
+            uv_coords = uv[cam_idx].round().long()
+
+            # Assign unique IDs to each point
+            current_id = 1
+            for i in range(w):
+                for j in range(h):
+                    for k in range(z):
+                        u_img, v_img = uv_coords[i, j, k]
+                        if 0 <= u_img < ori_width and 0 <= v_img < ori_height:
+                            pixels_marker[u_img, v_img] = current_id
+                            id_map[current_id] = (i, j, k)
+                            current_id += 1
+
+            # Apply transformations to the marked image
+            resize_a, resize_b = np.array(resize_dims[cam_idx])
+            img_marker = img_marker.resize((resize_a, resize_b))
+            img_marker = img_marker.crop(np.array(crops[cam_idx]))
+            if np.array(flips[cam_idx]):
+                img_marker = img_marker.transpose(Image.FLIP_LEFT_RIGHT)
+            if np.array(rotates[cam_idx]) is not None:
+                img_marker = img_marker.rotate(np.array(rotates[cam_idx]))
+
+            # Find surviving points
+            img_np = np.array(img_marker)
+            surviving_ids = img_np[img_np > 0]
+
+            # Update final valid mask
+            for sid in surviving_ids:
+                i, j, k = id_map[sid]
+                final_valid_mask[cam_idx, i, j, k] = True
+
+        camera_mask = depth > 1e-3
+
+        u_mask = (u < image_origin_shape[3]) & (u >= 1e-3)
+        v_mask = (v < image_origin_shape[2]) & (v >= 1e-3)
+        image_mask = u_mask & v_mask
+        # (4, 40, 40, 4, 1) -> (4, 1, 40, 40, 4,) -> (4, 6400)
+        camera_mask = camera_mask.reshape(4, 1, -1).squeeze()
+        image_mask = image_mask.reshape(4, 1, -1).squeeze()
+        crop_mask = final_valid_mask.reshape(4, 1, -1).squeeze()
+
+        # (4, 6400)
+        total_mask = (image_mask & camera_mask & crop_mask).squeeze().reshape(n_cam, -1)
+
+        x = u / image_origin_shape[3] * image_feature_w
+        y = v / image_origin_shape[2] * image_feature_h
+
+        x = x.reshape(6, 1, -1).squeeze()
+        y = y.reshape(6, 1, -1).squeeze()
+
+        # (3, 6, 6400)
+        grid_in_image = torch.cat([total_mask[None, ...], x[None, ...], y[None, ...]], axis=0)
+        return grid_in_image
+
+    def __call__(self, results):
+        mapping_dict = self.get_map_dict(results)
+
+        imgs_aug, sensor2egos, ego2globals, intrins, post_rots, post_trans, bda, imgs_ori = results['img_inputs']
+        results['img_inputs'] = (imgs_aug, sensor2egos, ego2globals, intrins, post_rots,
+                                 post_trans, bda, imgs_ori, mapping_dict)
         return results

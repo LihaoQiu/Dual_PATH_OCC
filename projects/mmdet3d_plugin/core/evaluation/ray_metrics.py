@@ -2,6 +2,7 @@
 # Modified by Haisong Liu
 import math
 import copy
+from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.cpp_extension import load
@@ -9,8 +10,13 @@ from tqdm import tqdm
 from prettytable import PrettyTable
 
 
-dvr = load("dvr", sources=["/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/projects/mmdet3d_plugin/lib/dvr/dvr.cpp", "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/projects/mmdet3d_plugin/lib/dvr/dvr.cu"], verbose=True, extra_cuda_cflags=['-allow-unsupported-compiler'])
-# dvr = load("dvr", sources=["../../lib/dvr/dvr.cpp", "../../lib/dvr/dvr.cu"], verbose=True, extra_cuda_cflags=['-allow-unsupported-compiler'])
+dvr_source = Path(__file__).resolve().parents[4] / "lib" / "dvr"
+dvr = load(
+    "dvr",
+    sources=[str(dvr_source / "dvr.cpp"), str(dvr_source / "dvr.cu")],
+    verbose=True,
+    extra_cuda_cflags=["-allow-unsupported-compiler"],
+)
 _pc_range = [-40, -40, -1.0, 40, 40, 5.4]
 _voxel_size = 0.4
 

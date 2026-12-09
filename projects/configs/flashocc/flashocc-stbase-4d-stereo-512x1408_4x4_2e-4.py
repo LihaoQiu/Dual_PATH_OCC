@@ -253,7 +253,7 @@ custom_hooks = [
 
 evaluation = dict(interval=6, start=0, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=3)
-load_from="/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth"
+load_from = 'ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth'
 # fp16 = dict(loss_scale='dynamic')
 
 # bash tools/dist_train.sh projects/configs/flashocc/flashocc-stbase-4d-stereo-512x1408.py 4

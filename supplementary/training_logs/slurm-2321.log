@@ -1,0 +1,26 @@
+START mode=production arm=dual_spatial_ce seed=2 epoch=0 updates=0 ema_updates=10560 parameters=370854961 lr=0.0001 optimizer_states=0
+EPOCH_SAVED epoch=1 updates=880 ema_updates=11440 lr=0.0001 loss=0.53188359 unique_samples=28130 padded_positions=30 clipped_updates=36 allocated_gib=57.873 reserved_gib=73.266 seconds=1812.36
+EPOCH_SAVED epoch=2 updates=1760 ema_updates=12320 lr=0.0001 loss=0.32200854 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.64
+EPOCH_SAVED epoch=3 updates=2640 ema_updates=13200 lr=0.0001 loss=0.28570817 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.21
+EPOCH_SAVED epoch=4 updates=3520 ema_updates=14080 lr=0.0001 loss=0.26476029 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.51
+EPOCH_SAVED epoch=5 updates=4400 ema_updates=14960 lr=0.0001 loss=0.24954212 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1839.69
+EPOCH_SAVED epoch=6 updates=5280 ema_updates=15840 lr=0.0001 loss=0.23765894 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.35
+EPOCH_SAVED epoch=7 updates=6160 ema_updates=16720 lr=0.0001 loss=0.22827372 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.97
+EPOCH_SAVED epoch=8 updates=7040 ema_updates=17600 lr=0.0001 loss=0.21915567 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1832.99
+EPOCH_SAVED epoch=9 updates=7920 ema_updates=18480 lr=0.0001 loss=0.21159708 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1833.02
+EPOCH_SAVED epoch=10 updates=8800 ema_updates=19360 lr=0.0001 loss=0.20483532 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.73
+EPOCH_SAVED epoch=11 updates=9680 ema_updates=20240 lr=0.0001 loss=0.19816014 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.82
+EPOCH_SAVED epoch=12 updates=10560 ema_updates=21120 lr=0.0001 loss=0.19222749 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.69
+EPOCH_SAVED epoch=13 updates=11440 ema_updates=22000 lr=0.0001 loss=0.18719656 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1838.82
+EPOCH_SAVED epoch=14 updates=12320 ema_updates=22880 lr=0.0001 loss=0.18260089 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1829.91
+EPOCH_SAVED epoch=15 updates=13200 ema_updates=23760 lr=0.0001 loss=0.17775385 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.91
+EPOCH_SAVED epoch=16 updates=14080 ema_updates=24640 lr=0.0001 loss=0.17347283 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1833.94
+EPOCH_SAVED epoch=17 updates=14960 ema_updates=25520 lr=0.0001 loss=0.16960033 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1831.19
+EPOCH_SAVED epoch=18 updates=15840 ema_updates=26400 lr=0.0001 loss=0.16577167 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1836.71
+EPOCH_SAVED epoch=19 updates=16720 ema_updates=27280 lr=0.0001 loss=0.16251657 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1832.62
+EPOCH_SAVED epoch=20 updates=17600 ema_updates=28160 lr=0.0001 loss=0.15841294 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.74
+EPOCH_SAVED epoch=21 updates=18480 ema_updates=29040 lr=0.0001 loss=0.15571395 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1834.82
+EPOCH_SAVED epoch=22 updates=19360 ema_updates=29920 lr=0.0001 loss=0.15314468 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1838.11
+EPOCH_SAVED epoch=23 updates=20240 ema_updates=30800 lr=0.0001 loss=0.1501873 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1835.67
+EPOCH_SAVED epoch=24 updates=21120 ema_updates=31680 lr=0.0001 loss=0.1475897 unique_samples=28130 padded_positions=30 clipped_updates=0 allocated_gib=57.873 reserved_gib=73.266 seconds=1832.90
+FINAL_EMA_OK frames=6019 miou=37.11851451

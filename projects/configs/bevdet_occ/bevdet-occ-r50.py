@@ -99,7 +99,7 @@ model = dict(
 
 # Data
 dataset_type = 'NuScenesDatasetOccpancy'
-data_root = '/defaultShare/SHFP12/dataset/nuscenes/'
+data_root = 'data/nuscenes/'
 # data_root = 'data/nuscenes/'
 file_client_args = dict(backend='disk')
 
@@ -221,7 +221,7 @@ custom_hooks = [
     ),
 ]
 
-load_from = "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-r50-cbgs.pth"
+load_from = 'ckpts/bevdet-r50-cbgs.pth'
 # fp16 = dict(loss_scale='dynamic')
 evaluation = dict(interval=1, start=20, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=5)

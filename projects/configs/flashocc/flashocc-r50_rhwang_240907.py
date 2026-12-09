@@ -39,7 +39,7 @@ grid_config = {
 
 z_bev = int((grid_config['z'][1] - grid_config['z'][0]) / grid_config['z'][2]) # n个高度
 
-work_dir = '/defaultShare/newnfs/ruihao.wang/models/flashocc/240907/'
+work_dir = 'work_dirs/flashocc-r50_rhwang_240907'
 
 voxel_size = [0.05, 0.05, 0.2] #针对真gt
 
@@ -143,7 +143,7 @@ model = dict(
 
 # Data
 dataset_type = 'NuScenesDatasetOccpancy'
-data_root = '/defaultShare/SHFP12/dataset/nuscenes/'
+data_root = 'data/nuscenes/'
 # data_root = 'data/nuscenes/'
 file_client_args = dict(backend='disk')
 
@@ -270,7 +270,7 @@ custom_hooks = [
     ),
 ]
 
-load_from = "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-r50-cbgs.pth"
+load_from = 'ckpts/bevdet-r50-cbgs.pth'
 # fp16 = dict(loss_scale='dynamic')
 evaluation = dict(interval=1, start=20, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=5)
@@ -325,6 +325,3 @@ checkpoint_config = dict(interval=1, max_keep_ckpts=5)
 # ===> mIoU of 6019 samples: 32.46
 # {'mIoU': array([0.073, 0.397, 0.129, 0.383, 0.44 , 0.183, 0.138, 0.166, 0.161,
 #        0.302, 0.311, 0.782, 0.372, 0.474, 0.515, 0.373, 0.318, 0.879])}
-#python -m torch.distributed.launch --nproc_per_node=2 --master_port=25644 /defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/tools/train.py "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/projects/configs/flashocc/flashocc-r50_rhwang_240819.py"
-#CUDA_VISIBLE_DEVICES=0,1,2,3 python -m torch.distributed.launch --nproc_per_node=4 --master_port=25644 /defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/tools/train.py "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/projects/configs/flashocc/flashocc-r50_rhwang_240824.py" --seed 0 --launcher pytorch
-# ./dist_test.sh /defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/projects/configs/flashocc/flashocc-r50_rhwang_240819.py /defaultShare/newnfs/ruihao.wang/models/flashocc/240819/epoch_25_ema.pth 4 --eval mAP

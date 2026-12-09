@@ -36,7 +36,7 @@ grid_config = {
     'depth': [1.0, 45.0, 0.5],
 } # 针对看空间转化的结果
 
-work_dir = '/defaultShare/tmpnfs/jianing.wang/Flashocc/weights/flashocc_jnbaseline/'
+work_dir = 'work_dirs/flashocc-r50_rhwang'
 
 voxel_size = [0.05, 0.05, 0.2] #针对真gt
 
@@ -166,7 +166,7 @@ model = dict(
 
 # Data
 dataset_type = 'NuScenesDatasetOccpancy'
-data_root = '/defaultShare/SHFP12/dataset/nuscenes/'
+data_root = 'data/nuscenes/'
 # data_root = 'data/nuscenes/'
 file_client_args = dict(backend='disk')
 
@@ -292,7 +292,7 @@ custom_hooks = [
     ),
 ]
 
-load_from = "/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-r50-cbgs.pth"
+load_from = 'ckpts/bevdet-r50-cbgs.pth'
 # fp16 = dict(loss_scale='dynamic')
 evaluation = dict(interval=1, start=20, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=5)

@@ -126,7 +126,7 @@ model = dict(
 
 # Data
 dataset_type = 'NuScenesDatasetOccpancy'
-data_root = '/defaultShare/SHFP12/dataset/nuscenes/'
+data_root = 'data/nuscenes/'
 file_client_args = dict(backend='disk')
 
 bda_aug_conf = dict(
@@ -253,7 +253,7 @@ custom_hooks = [
 
 evaluation = dict(interval=1, start=20, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=5)
-load_from="/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth"
+load_from = 'ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth'
 # load_from="ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth"
 # resume_from="work_dirs/flashocc-stbase-4d-stereo-512x1408_4x4_1e-2/epoch_5.pth"
 # fp16 = dict(loss_scale='dynamic')

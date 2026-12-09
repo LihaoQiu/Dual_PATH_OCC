@@ -38,7 +38,7 @@ z_bev = int((grid_config['z'][1] - grid_config['z'][0]) / grid_config['z'][2]) #
 
 voxel_size = [0.1, 0.1, 0.2]
 
-work_dir = '/defaultShare/newnfs/ruihao.wang/models/flashocc/240909/'
+work_dir = 'work_dirs/flashocc-stbase-4d-stereo-512x1408_4x4_1e-2_rhwang_0909'
 
 numC_Trans = 80
 
@@ -140,7 +140,7 @@ model = dict(
 
 # Data
 dataset_type = 'NuScenesDatasetOccpancy'
-data_root = '/defaultShare/SHFP12/dataset/nuscenes/'
+data_root = 'data/nuscenes/'
 file_client_args = dict(backend='disk')
 
 bda_aug_conf = dict(
@@ -267,7 +267,7 @@ custom_hooks = [
 
 evaluation = dict(interval=1, start=20, pipeline=test_pipeline)
 checkpoint_config = dict(interval=1, max_keep_ckpts=5)
-load_from="/defaultShare/tmpnfs/jianing.wang/Flashocc/FlashOCC/ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth"
+load_from = 'ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth'
 # load_from="ckpts/bevdet-stbase-4d-stereo-512x1408-cbgs.pth"
 # resume_from="work_dirs/flashocc-stbase-4d-stereo-512x1408_4x4_1e-2/epoch_5.pth"
 # fp16 = dict(loss_scale='dynamic')

@@ -39,17 +39,21 @@ class BEVHeightViewTransformer(BaseModule):
         self,
         grid_config,
         input_size,
+        loss_depth_weight,
         downsample=16,
         in_channels=512,
         out_channels=64,
         accelerate=False,
         sid=False,
         collapse_z=True,
+        squeeze_z=True,
         height_net_conf = None,
+        use_gaussian_depth=True,
     ):
         super(BEVHeightViewTransformer, self).__init__()
         self.grid_config = grid_config
         self.downsample = downsample
+        self.loss_depth_weight = loss_depth_weight
         self.create_grid_infos(**grid_config)
         self.sid = sid
         self.frustum = self.create_frustum(grid_config['height'],
@@ -63,6 +67,9 @@ class BEVHeightViewTransformer(BaseModule):
         self.accelerate = accelerate
         self.initial_flag = True
         self.collapse_z = collapse_z
+        self.squeeze_z = squeeze_z
+
+        self.use_gaussian_depth = use_gaussian_depth
 
     def create_grid_infos(self, x, y, z, **kwargs):
         """Generate the grid information including the lower bound, interval,
@@ -268,8 +275,9 @@ class BEVHeightViewTransformer(BaseModule):
                                interval_lengths)    # (B, C, Dz, Dy, Dx)
         # collapse Z
         if self.collapse_z: # (B,c,z,dx,dy)
-            bev_feat = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
-        return bev_feat
+            bev_feat_collapse_z = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
+
+        return bev_feat_collapse_z, bev_feat
 
     def voxel_pooling_prepare_v2(self, coor):
         """Data preparation for voxel pooling.
@@ -382,10 +390,10 @@ class BEVHeightViewTransformer(BaseModule):
             bev_feat = bev_feat.squeeze(2)      # (B, C, Dy, Dx)
         else:
             coor = self.get_ego_coor(*input[1:7])   # (B, N, D, fH, fW, 3)
-            bev_feat = self.voxel_pooling_v2(
+            bev_feat_collapse_z, bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
                 tran_feat.view(B, N, self.out_channels, H, W))      # (B, C*Dz(=1), Dy, Dx)
-        return bev_feat, depth
+        return bev_feat_collapse_z, depth, bev_feat
 
     def view_transform(self, input, depth, tran_feat):
         """
@@ -408,7 +416,7 @@ class BEVHeightViewTransformer(BaseModule):
             self.pre_compute(input)
         return self.view_transform_core(input, depth, tran_feat)
 
-    def forward(self, input):
+    def forward(self, input, gt_depth, is_test = False):
         """Transform image-view feature into bird-eye-view feature.
 
         Args:
@@ -445,6 +453,9 @@ class BEVHeightViewTransformer(BaseModule):
         height_digit = x[:, :self.D, ...]    # (B*N, D, fH, fW)
         tran_feat = x[:, self.D:self.D + self.out_channels, ...]    # (B*N, C, fH, fW)
         height = height_digit.softmax(dim=1)
+        if is_test:
+            B, N, H, W = gt_depth.shape
+            gt_depth = gt_depth.view(B*N, H, W)
         return self.view_transform(input, height, tran_feat)
 
     def get_mlp_input(self, rot, tran, intrin, post_rot, post_tran, bda):

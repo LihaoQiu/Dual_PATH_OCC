@@ -1,0 +1,14 @@
+START mode=production arm=single_se_ramp seed=1 epoch=12 updates=10560 ema_updates=21120 parameters=370024161 lr=0.0001 optimizer_states=405
+EPOCH_SAVED epoch=13 updates=11440 ema_updates=22000 lr=0.0001 loss=2.4846848 unique_samples=28130 padded_positions=30 clipped_updates=30 allocated_gib=80.151 reserved_gib=88.279 seconds=3107.19
+EPOCH_SAVED epoch=14 updates=12320 ema_updates=22880 lr=0.0001 loss=2.4326563 unique_samples=28130 padded_positions=30 clipped_updates=43 allocated_gib=80.148 reserved_gib=88.279 seconds=3110.49
+EPOCH_SAVED epoch=15 updates=13200 ema_updates=23760 lr=0.0001 loss=2.3734079 unique_samples=28130 padded_positions=30 clipped_updates=31 allocated_gib=80.148 reserved_gib=88.279 seconds=3110.36
+EPOCH_SAVED epoch=16 updates=14080 ema_updates=24640 lr=0.0001 loss=2.3167151 unique_samples=28130 padded_positions=30 clipped_updates=15 allocated_gib=80.148 reserved_gib=88.279 seconds=3112.38
+EPOCH_SAVED epoch=17 updates=14960 ema_updates=25520 lr=0.0001 loss=2.2696856 unique_samples=28130 padded_positions=30 clipped_updates=25 allocated_gib=80.148 reserved_gib=88.279 seconds=3111.23
+EPOCH_SAVED epoch=18 updates=15840 ema_updates=26400 lr=0.0001 loss=2.2209469 unique_samples=28130 padded_positions=30 clipped_updates=9 allocated_gib=80.148 reserved_gib=88.279 seconds=3111.87
+EPOCH_SAVED epoch=19 updates=16720 ema_updates=27280 lr=0.0001 loss=2.1723249 unique_samples=28130 padded_positions=30 clipped_updates=6 allocated_gib=80.148 reserved_gib=88.279 seconds=3110.45
+EPOCH_SAVED epoch=20 updates=17600 ema_updates=28160 lr=0.0001 loss=2.1375501 unique_samples=28130 padded_positions=30 clipped_updates=8 allocated_gib=80.148 reserved_gib=88.279 seconds=3110.36
+EPOCH_SAVED epoch=21 updates=18480 ema_updates=29040 lr=0.0001 loss=2.0919551 unique_samples=28130 padded_positions=30 clipped_updates=10 allocated_gib=80.148 reserved_gib=88.279 seconds=3111.73
+EPOCH_SAVED epoch=22 updates=19360 ema_updates=29920 lr=0.0001 loss=2.0649704 unique_samples=28130 padded_positions=30 clipped_updates=17 allocated_gib=80.148 reserved_gib=88.279 seconds=3113.00
+EPOCH_SAVED epoch=23 updates=20240 ema_updates=30800 lr=0.0001 loss=2.0269139 unique_samples=28130 padded_positions=30 clipped_updates=7 allocated_gib=80.148 reserved_gib=88.279 seconds=3112.01
+EPOCH_SAVED epoch=24 updates=21120 ema_updates=31680 lr=0.0001 loss=1.9918805 unique_samples=28130 padded_positions=30 clipped_updates=5 allocated_gib=80.148 reserved_gib=88.279 seconds=3110.80
+FINAL_EMA_OK frames=6019 miou=36.75958856
